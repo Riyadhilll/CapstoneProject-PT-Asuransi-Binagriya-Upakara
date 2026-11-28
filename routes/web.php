@@ -38,7 +38,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/layanan/{layanan}/perpanjang', [LayananController::class, 'perpanjang'])->name('layanan.perpanjang');
     });
 
-    Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('peran:petugas,pimpinan,admin')->name('dashboard');
+    Route::middleware('peran:petugas,pimpinan,admin')->prefix('dashboard')->controller(DashboardController::class)->group(function () {
+        Route::get('/', 'volume')->name('dashboard');
+        Route::get('/kinerja', 'kinerja')->name('dashboard.kinerja');
+        Route::get('/status', 'status')->name('dashboard.status');
+        Route::get('/tenggat', 'tenggat')->name('dashboard.tenggat');
+    });
 
     Route::middleware('peran:admin')->prefix('pengaturan')->group(function () {
         Route::get('/akun', [AkunController::class, 'index'])->name('akun.index');

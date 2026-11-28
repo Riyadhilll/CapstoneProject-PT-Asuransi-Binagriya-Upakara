@@ -28,7 +28,7 @@
                     <td class="td min-w-32 whitespace-normal">{{ $l->kategori->nama }} · {{ ucfirst($l->jenis) }}</td>
                     <td class="td max-w-36 truncate" title="{{ $l->uraian }}">{{ $l->uraian }}</td>
                     <td class="td"><x-status :kode="$l->status_kode" :nama="$l->status->nama" /></td>
-                    <td class="td"><x-penanda :penanda="$l->penanda" :sisa="$l->sisa_hk" :tepat="$l->tepatWaktu()" /></td>
+                    <td class="td"><x-penanda :penanda="$l->penanda" :sisa="$l->sisa_hk" :tepat="$l->tepatWaktu()" :langsung="$l->selesai_saat_diterima" /></td>
                     <td class="td"><a href="{{ route('layanan.show', $l) }}" class="btn-garis px-3 py-1.5 text-xs">Detail<span class="sr-only"> {{ $l->nomor }}</span></a></td>
                 </tr>
             @empty
@@ -62,7 +62,7 @@
                     <td class="td whitespace-nowrap">{{ $l->selesai_pada->format('d-m-Y H:i') }}</td>
                     <td class="td whitespace-nowrap">{{ $l->lama_hk === null ? '–' : $l->lama_hk.' hari kerja' }}</td>
                     <td class="td">{{ $metode[$l->metode_penyampaian] ?? '–' }}</td>
-                    <td class="td"><x-penanda :tepat="$l->tepatWaktu()" /></td>
+                    <td class="td"><x-penanda :tepat="$l->tepatWaktu()" :langsung="$l->selesai_saat_diterima" /></td>
                     <td class="td"><a href="{{ route('layanan.show', $l) }}" class="btn-garis px-3 py-1.5 text-xs">Detail<span class="sr-only"> {{ $l->nomor }}</span></a></td>
                 </tr>
             @empty

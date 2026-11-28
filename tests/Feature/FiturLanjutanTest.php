@@ -67,8 +67,8 @@ class FiturLanjutanTest extends TestCase
         $this->assertNull($l->pic_id);
         $this->assertNull($l->divisi_tujuan_id);
         $this->assertNotNull($l->selesai_pada);
-        $this->assertTrue($l->tepatWaktu());
-        $this->assertSame(1, (int) DB::table('mart_fact_layanan')->where('layanan_id', $l->id)->value('tepat_waktu'));
+        $this->assertNull($l->tepatWaktu());
+        $this->assertNull(DB::table('mart_fact_layanan')->where('layanan_id', $l->id)->value('tepat_waktu'));
 
         $this->post('/layanan', $this->form(['selesai_saat_diterima' => '1']))->assertSessionHasErrors(['hasil', 'metode_penyampaian']);
     }
@@ -130,7 +130,7 @@ class FiturLanjutanTest extends TestCase
         $this->actingAs($this->akun('pic.klm1'))
             ->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 2, 'alasan' => 'menunggu survei'])->assertSessionHasNoErrors();
 
-        $this->actingAs($this->akun('pimpinan'))->get('/dashboard')->assertOk()
+        $this->actingAs($this->akun('pimpinan'))->get('/dashboard/tenggat')->assertOk()
             ->assertSee('+2 HK (1×)')
             ->assertSee('1 diperpanjang')
             ->assertSee('Perpanjangan');
@@ -164,16 +164,15 @@ class FiturLanjutanTest extends TestCase
         $this->assertSame(['aktif' => 2, 'tenggat' => 1, 'selesai' => 0], $tenggat->viewData('jumlah'));
 
         $dari = now()->subDays(30)->toDateString();
-        $dash = $this->actingAs($this->akun('pimpinan'))->get("/dashboard?dari={$dari}&kategori=2")->assertOk();
-        $this->assertSame(1, (int) $dash->viewData('ringkas')->masuk);
-        $this->assertSame([$lama->nomor], $dash->viewData('tenggat')->pluck('nomor')->all());
+        $this->actingAs($this->akun('pimpinan'));
+        $this->assertSame(1, (int) $this->get("/dashboard?dari={$dari}&kategori=2")->assertOk()->viewData('ringkas')->masuk);
+        $this->assertSame([$lama->nomor], $this->get("/dashboard/tenggat?dari={$dari}&kategori=2")->assertOk()->viewData('tenggat')->pluck('nomor')->all());
         $this->assertSame(2, (int) $this->get("/dashboard?dari={$dari}")->viewData('ringkas')->masuk);
-        $jenis = $this->get("/dashboard?dari={$dari}&jenis=pertanyaan");
-        $this->assertSame(1, (int) $jenis->viewData('ringkas')->masuk);
-        $this->assertSame([$lama->nomor], $jenis->viewData('tenggat')->pluck('nomor')->all());
-        $this->assertSame([], $this->get("/dashboard?dari={$dari}&jenis=pengaduan")->viewData('tenggat')->all());
-        $this->assertSame([$lama->nomor], $this->get("/dashboard?dari={$dari}&q=".substr($lama->nomor, -4))->viewData('tenggat')->pluck('nomor')->all());
-        $this->assertSame([], $this->get("/dashboard?dari={$dari}&q=TIDAKADA")->assertSee('Semua layanan aktif masih dalam tenggat')->viewData('tenggat')->all());
+        $this->assertSame(1, (int) $this->get("/dashboard?dari={$dari}&jenis=pertanyaan")->viewData('ringkas')->masuk);
+        $this->assertSame([$lama->nomor], $this->get("/dashboard/tenggat?dari={$dari}&jenis=pertanyaan")->viewData('tenggat')->pluck('nomor')->all());
+        $this->assertSame([], $this->get("/dashboard/tenggat?dari={$dari}&jenis=pengaduan")->viewData('tenggat')->all());
+        $this->assertSame([$lama->nomor], $this->get("/dashboard/tenggat?dari={$dari}&q=".substr($lama->nomor, -4))->viewData('tenggat')->pluck('nomor')->all());
+        $this->assertSame([], $this->get("/dashboard/tenggat?dari={$dari}&q=TIDAKADA")->assertSee('Semua layanan aktif masih dalam tenggat')->viewData('tenggat')->all());
 
         Audit::jalankanEtl();
         $this->actingAs($this->akun('admin'));

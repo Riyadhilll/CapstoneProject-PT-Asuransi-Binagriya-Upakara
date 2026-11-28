@@ -1,6 +1,7 @@
-@props(['penanda' => null, 'sisa' => null, 'tepat' => null])
+@props(['penanda' => null, 'sisa' => null, 'tepat' => null, 'langsung' => false])
 @php
     [$teks, $warna] = match (true) {
+        (bool) $langsung => ['Selesai saat diterima', 'text-emerald-600'],
         $tepat === true => ['Selesai tepat waktu', 'text-emerald-600'],
         $tepat === false => ['Selesai terlambat', 'text-red-600'],
         $penanda === 'menunggu_dokumen' => ['Menunggu dokumen', 'text-slate-500'],
