@@ -190,7 +190,7 @@ class LayananController extends Controller
     public function perpanjang(Request $request, Layanan $layanan)
     {
         Gate::authorize('tangani-layanan', $layanan);
-        $v = $request->validate(['tambahan_hk' => 'required|integer|min:1|max:255', 'alasan' => 'required|string|max:1000']);
+        $v = $request->validate(['tambahan_hk' => 'required|integer|min:1|max:'.Perpanjangan::BATAS_HK, 'alasan' => 'required|string|max:1000']);
 
         Audit::run(function () use ($layanan, $v) {
             Perpanjangan::create([...$v, 'layanan_id' => $layanan->id, 'oleh' => auth()->id()]);
