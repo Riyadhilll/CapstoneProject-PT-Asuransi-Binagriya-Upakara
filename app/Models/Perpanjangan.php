@@ -11,6 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['layanan_id', 'tambahan_hk', 'alasan', 'oleh'])]
 class Perpanjangan extends Model
 {
+    // POJK 22/2023: total perpanjangan per layanan; trigger perpanjangan_bi memakai angka yang sama.
+    public const BATAS_HK = 10;
+
     protected function casts(): array
     {
         return ['tenggat_lama' => 'date', 'tenggat_baru' => 'date', 'pada' => 'datetime'];

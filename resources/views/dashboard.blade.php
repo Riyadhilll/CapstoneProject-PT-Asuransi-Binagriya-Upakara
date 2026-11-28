@@ -25,7 +25,7 @@
     <div class="rounded-[10px] bg-navy p-4 text-white">
         <p class="text-xs font-semibold text-navy-ink">Selesai sesuai tenggat</p>
         <p class="mt-3 text-[28px] leading-none font-bold">{{ $angka($ringkas->pct_tepat) }}<span class="ml-1 text-xs font-normal text-navy-ink">%</span></p>
-        <p class="mt-3 text-[11px] text-navy-ink">{{ (int) $ringkas->jml_tepat }} dari {{ (int) $ringkas->jml_jatuh_tempo }} layanan selesai</p>
+        <p class="mt-3 text-[11px] text-navy-ink">{{ (int) $ringkas->jml_tepat }} dari {{ (int) $ringkas->jml_jatuh_tempo }} layanan selesai · {{ (int) $ringkas->jml_diperpanjang }} diperpanjang</p>
     </div>
     @foreach ([
         ['Belum selesai', $belum, 'layanan', (int) $ringkas->menunggu.' menunggu penanganan · '.(int) $ringkas->proses.' dalam proses'],
@@ -58,7 +58,7 @@
     </div>
     <div class="relative overflow-x-auto">
         <table class="w-full text-left">
-            <thead class="bg-slate-50"><tr><th class="th">No. Layanan</th><th class="th">Tgl Masuk</th><th class="th">Jenis</th><th class="th">Unit Terkait</th><th class="th">PIC</th><th class="th">Status</th><th class="th">Tenggat</th><th class="th">Aksi</th></tr></thead>
+            <thead class="bg-slate-50"><tr><th class="th">No. Layanan</th><th class="th">Tgl Masuk</th><th class="th">Jenis</th><th class="th">Unit Terkait</th><th class="th">PIC</th><th class="th">Status</th><th class="th">Tenggat</th><th class="th">Perpanjangan</th><th class="th">Aksi</th></tr></thead>
             <tbody class="divide-y divide-slate-100">
             @forelse ($tenggat as $t)
                 <tr>
@@ -69,10 +69,11 @@
                     <td class="td">{{ $t->pic ?? '–' }}</td>
                     <td class="td"><x-status :kode="$t->status_kode" :nama="$t->status" /></td>
                     <td class="td"><x-penanda :penanda="$t->penanda" :sisa="$t->sisa_hk" /></td>
+                    <td class="td whitespace-nowrap">{{ $t->total_perpanjangan_hk ? '+'.$t->total_perpanjangan_hk.' HK ('.$t->jumlah_perpanjangan.'×)' : '–' }}</td>
                     <td class="td"><a href="{{ route('layanan.show', $t->layanan_id) }}" class="btn-garis px-3 py-1.5 text-xs">Detail<span class="sr-only"> {{ $t->nomor }}</span></a></td>
                 </tr>
             @empty
-                <tr><td colspan="8"><x-kosong judul="Semua layanan aktif masih dalam tenggat" /></td></tr>
+                <tr><td colspan="9"><x-kosong judul="Semua layanan aktif masih dalam tenggat" /></td></tr>
             @endforelse
             </tbody>
         </table>

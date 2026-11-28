@@ -107,6 +107,35 @@ class FiturLanjutanTest extends TestCase
         $this->assertNull($this->catatLewatWeb(['tgl_dokumen_lengkap' => today()->toDateString()])->tgl_dokumen_lengkap);
     }
 
+    public function test_total_perpanjangan_maksimal_10_hk(): void
+    {
+        $l = $this->catatLewatWeb();
+        $this->actingAs($this->akun('pic.klm1'));
+
+        $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 11, 'alasan' => 'x'])->assertSessionHasErrors('tambahan_hk');
+        $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 7, 'alasan' => 'menunggu survei'])->assertSessionHasNoErrors();
+        $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 4, 'alasan' => 'x'])
+            ->assertSessionHasErrors(['db' => 'Total perpanjangan melebihi 10 hari kerja (POJK 22/2023)']);
+        $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 3, 'alasan' => 'dokumen susulan'])->assertSessionHasNoErrors();
+
+        $this->assertSame(10, (int) $l->perpanjangan()->sum('tambahan_hk'));
+        $this->assertSame(2, $l->riwayat()->where('jenis', 'perpanjangan')->count());
+        $this->get("/layanan/{$l->id}")->assertOk()->assertDontSee('Simpan Perpanjangan')->assertDontSee('Catat Perpanjangan');
+    }
+
+    public function test_dashboard_menampilkan_perpanjangan(): void
+    {
+        $l = $this->catatLama(now()->subDays(30)->format('Y-m-d H:i:s'));
+        $this->catatLama(now()->subDays(30)->format('Y-m-d H:i:s'));
+        $this->actingAs($this->akun('pic.klm1'))
+            ->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 2, 'alasan' => 'menunggu survei'])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->akun('pimpinan'))->get('/dashboard')->assertOk()
+            ->assertSee('+2 HK (1×)')
+            ->assertSee('1 diperpanjang')
+            ->assertSee('Perpanjangan');
+    }
+
     public function test_filter_daftar_tugas_dashboard_etl(): void
     {
         $baru = $this->catatLewatWeb();

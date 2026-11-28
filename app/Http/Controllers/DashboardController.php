@@ -33,6 +33,7 @@ class DashboardController extends Controller
                 sum(f.status_kode = 'SELESAI') as selesai,
                 sum(f.tepat_waktu) as jml_tepat,
                 count(f.tepat_waktu) as jml_jatuh_tempo,
+                sum(f.jumlah_perpanjangan > 0) as jml_diperpanjang,
                 round(100 * avg(f.tepat_waktu), 1) as pct_tepat,
                 round(100 * avg(f.selesai_saat_diterima), 1) as pct_langsung,
                 round(avg(case when not f.selesai_saat_diterima then f.lama_hk end), 1) as rata_hk")->first(),
@@ -46,7 +47,7 @@ class DashboardController extends Controller
                 ->whereIn('f.penanda', ['mendekati', 'melewati'])
                 ->when($f['q'] ?? null, fn ($q, $v) => $q->where('f.nomor', 'like', "%{$v}%"))
                 ->orderBy('f.sisa_hk')
-                ->get(['f.layanan_id', 'f.nomor', 'f.tgl_diterima', 'f.jenis', 'f.status_kode', 'f.sisa_hk', 'f.penanda', 's.nama as status', 'd.nama as divisi', 'p.nama as pic']),
+                ->get(['f.layanan_id', 'f.nomor', 'f.tgl_diterima', 'f.jenis', 'f.status_kode', 'f.sisa_hk', 'f.penanda', 'f.jumlah_perpanjangan', 'f.total_perpanjangan_hk','s.nama as status', 'd.nama as divisi', 'p.nama as pic']),
             'divisiList' => DB::table('mart_dim_divisi')->orderBy('nama')->get(['divisi_id as id', 'nama']),
             'kategoriList' => DB::table('mart_dim_kategori')->orderBy('nama')->get(['kategori_id as id', 'nama']),
             'kanalList' => DB::table('mart_dim_kanal')->orderBy('nama')->get(['kanal_id as id', 'nama']),

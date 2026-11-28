@@ -393,12 +393,17 @@ CREATE TRIGGER perpanjangan_bi BEFORE INSERT ON perpanjangan FOR EACH ROW
 BEGIN
   DECLARE v_status VARCHAR(10);
   DECLARE v_tenggat DATE;
-  SELECT status_kode, tenggat INTO v_status, v_tenggat FROM layanan WHERE id = NEW.layanan_id;
+  DECLARE v_total INT;
+  SELECT status_kode, tenggat INTO v_status, v_tenggat FROM layanan WHERE id = NEW.layanan_id FOR UPDATE;
   IF v_status = 'SELESAI' THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Layanan sudah selesai, tidak dapat diperpanjang';
   END IF;
   IF v_tenggat IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Tenggat belum berjalan (dokumen belum lengkap)';
+  END IF;
+  SELECT COALESCE(SUM(tambahan_hk), 0) INTO v_total FROM perpanjangan WHERE layanan_id = NEW.layanan_id;
+  IF v_total + NEW.tambahan_hk > 10 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Total perpanjangan melebihi 10 hari kerja (POJK 22/2023)';
   END IF;
   SET NEW.tenggat_lama = v_tenggat;
   SET NEW.tenggat_baru = tambah_hari_kerja(v_tenggat, NEW.tambahan_hk);

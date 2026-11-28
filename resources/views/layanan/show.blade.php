@@ -5,6 +5,8 @@
     $metode = ['email' => 'Email', 'telepon' => 'Telepon', 'whatsapp' => 'WhatsApp', 'tatap_muka' => 'Tatap muka'];
     $selesai = $layanan->status_kode === 'SELESAI';
     $tambahan = $layanan->perpanjangan->sum('tambahan_hk');
+    $sisaPerpanjangan = max(0, \App\Models\Perpanjangan::BATAS_HK - $tambahan);
+    $bisaPerpanjang = $layanan->tenggat && $sisaPerpanjangan > 0;
     $total = $layanan->batas_hk + $tambahan;
     $sisa = $tenggat?->sisa_hk;
     $lamaBerjalan = $sisa === null ? null : $total - $sisa;
@@ -28,7 +30,7 @@
         </div>
     </div>
     @can('tangani-layanan', $layanan)
-        @if ($layanan->tenggat)<a href="#perpanjang" class="btn-garis">Catat Perpanjangan</a>@endif
+        @if ($bisaPerpanjang)<a href="#perpanjang" class="btn-garis">Catat Perpanjangan</a>@endif
     @endcan
 </div>
 
@@ -125,12 +127,13 @@
             </form>
 
             <div class="grid gap-4 md:grid-cols-2">
-                @if ($layanan->tenggat)
+                @if ($bisaPerpanjang)
                 <form method="post" action="{{ route('layanan.perpanjang', $layanan) }}" id="perpanjang" class="kartu scroll-mt-6 p-5">
                     @csrf
                     <h2 class="text-sm font-semibold text-slate-900">Catat Perpanjangan</h2>
                     <label for="tambahan_hk" class="label mt-4">Tambahan hari kerja *</label>
-                    <input id="tambahan_hk" type="number" name="tambahan_hk" min="1" max="255" required class="input">
+                    <input id="tambahan_hk" type="number" name="tambahan_hk" min="1" max="{{ $sisaPerpanjangan }}" required class="input" aria-describedby="sisa-perpanjangan">
+                    <p id="sisa-perpanjangan" class="mt-1.5 text-[11px] text-slate-500">Sisa jatah perpanjangan: {{ $sisaPerpanjangan }} hari kerja (maks. {{ \App\Models\Perpanjangan::BATAS_HK }}, POJK 22/2023)</p>
                     <label for="alasan-p" class="label mt-3">Alasan *</label>
                     <textarea id="alasan-p" name="alasan" rows="2" required class="input"></textarea>
                     <button class="btn-garis mt-4">Simpan Perpanjangan</button>
