@@ -207,6 +207,19 @@ CREATE TABLE mart_fact_perpanjangan (
   KEY ix_fp_layanan (layanan_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS mart_fact_penugasan (
+  penugasan_id  BIGINT UNSIGNED PRIMARY KEY,
+  layanan_id    BIGINT UNSIGNED NOT NULL,
+  tanggal       DATE NOT NULL,
+  jenis         ENUM('awal', 'pengalihan') NOT NULL,
+  divisi_lama   SMALLINT UNSIGNED NULL,
+  divisi_baru   SMALLINT UNSIGNED NULL,
+  pic_lama      BIGINT UNSIGNED NULL,
+  pic_baru      BIGINT UNSIGNED NULL,
+  KEY ix_fpg_layanan (layanan_id),
+  KEY ix_fpg_pic_lama (pic_lama)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE mart_etl_log (
   id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   mulai        DATETIME(3) NOT NULL,
@@ -434,6 +447,7 @@ BEGIN
   DELETE FROM mart_fact_layanan      WHERE p_layanan_id IS NULL OR layanan_id = p_layanan_id;
   DELETE FROM mart_fact_status_tahap WHERE p_layanan_id IS NULL OR layanan_id = p_layanan_id;
   DELETE FROM mart_fact_perpanjangan WHERE p_layanan_id IS NULL OR layanan_id = p_layanan_id;
+  DELETE FROM mart_fact_penugasan    WHERE p_layanan_id IS NULL OR layanan_id = p_layanan_id;
 
   INSERT INTO mart_fact_layanan (
     layanan_id, nomor, tgl_diterima, tgl_mulai, tgl_selesai, tenggat,
@@ -449,7 +463,7 @@ BEGIN
          WHEN l.selesai_saat_diterima THEN 0
          ELSE hitung_hari_kerja(l.mulai_hitung, DATE(l.selesai_pada)) END,
     CASE WHEN l.selesai_pada IS NULL THEN NULL
-         WHEN l.selesai_saat_diterima THEN TRUE
+         WHEN l.selesai_saat_diterima THEN NULL
          ELSE DATE(l.selesai_pada) <= l.tenggat END,
     NOW()
   FROM layanan l
@@ -476,6 +490,12 @@ BEGIN
   INSERT INTO mart_fact_perpanjangan (perpanjangan_id, layanan_id, tanggal, tambahan_hk, alasan)
   SELECT id, layanan_id, DATE(pada), tambahan_hk, alasan
   FROM perpanjangan WHERE p_layanan_id IS NULL OR layanan_id = p_layanan_id;
+
+  INSERT INTO mart_fact_penugasan (penugasan_id, layanan_id, tanggal, jenis, divisi_lama, divisi_baru, pic_lama, pic_baru)
+  SELECT id, layanan_id, DATE(pada), IF(jenis = 'dibuat', 'awal', 'pengalihan'), divisi_lama, divisi_baru, pic_lama, pic_baru
+  FROM riwayat_layanan
+  WHERE (jenis = 'penugasan' OR (jenis = 'dibuat' AND pic_baru IS NOT NULL))
+    AND (p_layanan_id IS NULL OR layanan_id = p_layanan_id);
 
   INSERT INTO mart_etl_log (mulai, selesai, mode, layanan_id, baris, durasi_ms, jumlah_app, jumlah_mart, hasil)
   VALUES (v_mulai, NOW(3), IF(p_layanan_id IS NULL, 'penuh', 'inkremental'), p_layanan_id, v_baris,
@@ -505,5 +525,13 @@ SELECT f.*,
             ELSE 'dalam' END AS penanda
 FROM mart_fact_layanan f
 WHERE f.status_kode <> 'SELESAI';
+
+CREATE OR REPLACE VIEW mart_v_layanan AS
+SELECT f.*,
+       CASE WHEN f.status_kode = 'SELESAI' THEN f.tepat_waktu
+            WHEN f.tenggat < CURDATE() THEN 0 END AS tepat_dinilai,
+       DATE_SUB(f.tgl_diterima, INTERVAL WEEKDAY(f.tgl_diterima) DAY) AS minggu_diterima,
+       DATE_SUB(f.tgl_selesai, INTERVAL WEEKDAY(f.tgl_selesai) DAY) AS minggu_selesai
+FROM mart_fact_layanan f;
 
 CALL isi_kalender('2020-01-01', '2035-12-31');

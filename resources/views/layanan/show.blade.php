@@ -162,7 +162,7 @@
         <section class="kartu p-5">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="judul text-[15px] whitespace-nowrap">Tenggat Penyelesaian</h2>
-                @if ($selesai)<x-penanda :tepat="$tepat" />@else<x-penanda :penanda="$tenggat?->penanda" :sisa="$sisa" />@endif
+                @if ($selesai)<x-penanda :tepat="$tepat" :langsung="$layanan->selesai_saat_diterima" />@else<x-penanda :penanda="$tenggat?->penanda" :sisa="$sisa" />@endif
             </div>
             <p class="mt-3 text-2xl font-bold text-slate-900">{{ $layanan->tenggat?->format('d-m-Y') ?? 'Belum berjalan' }}</p>
             <p class="mt-1 text-[11px] text-slate-500">

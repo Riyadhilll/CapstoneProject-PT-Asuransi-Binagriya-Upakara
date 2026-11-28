@@ -17,7 +17,7 @@
     $inisial = collect(explode(' ', $u->nama))->take(2)->map(fn ($k) => mb_substr($k, 0, 1))->join('');
     $grup = array_filter([
         'Utama' => array_filter([
-            ['dashboard', 'Dashboard', $peran !== 'pic', ['dashboard']],
+            ['dashboard', 'Dashboard', $peran !== 'pic', ['dashboard', 'dashboard.*']],
             ['layanan.create', 'Catat Layanan', $peran === 'petugas', ['layanan.create']],
             ['tugas', 'Tugas Saya', $peran === 'pic', ['tugas']],
             ['layanan.index', 'Daftar Layanan', true, ['layanan.index', 'layanan.show']],

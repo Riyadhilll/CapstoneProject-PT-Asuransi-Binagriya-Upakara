@@ -42,8 +42,8 @@ class Layanan extends Model
     public function tepatWaktu(): ?bool
     {
         return match (true) {
-            $this->status_kode !== 'SELESAI' => null,
-            $this->selesai_saat_diterima => true,
+            // B.8: layanan selesai saat diterima tidak dinilai tepat/terlambat.
+            $this->status_kode !== 'SELESAI', $this->selesai_saat_diterima => null,
             $this->tenggat === null => null,
             default => $this->selesai_pada->toDateString() <= $this->tenggat->toDateString(),
         };
