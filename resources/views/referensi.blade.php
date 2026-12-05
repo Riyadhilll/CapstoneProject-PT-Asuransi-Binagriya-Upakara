@@ -79,7 +79,7 @@
         <p class="m-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] text-slate-600">
             @switch($tab)
                 @case('status') Kode status (MENUNGGU, PROSES, SELESAI) dikunci karena dipakai aturan tenggat; hanya nama tampilan dan urutan yang dapat diubah. @break
-                @case('libur') Menambah, mengubah, atau menghapus hari libur langsung menghitung ulang tenggat semua layanan yang belum selesai. Data otomatis diambil setiap Senin dari api-hari-libur.pages.dev (SKB 3 Menteri); tanggal yang sudah ada tidak ditimpa. Cocokkan dengan SKB resmi bila ada revisi. @break
+                @case('libur') Menambah, mengubah, atau menghapus hari libur langsung menghitung ulang tenggat semua layanan yang belum selesai. Isi sesuai SKB 3 Menteri tentang libur nasional dan cuti bersama. @break
                 @default {{ $label }} yang sudah dipakai pada layanan tidak dapat dihapus, hanya dinonaktifkan, agar data aplikasi dan data mart tetap konsisten.
             @endswitch
         </p>

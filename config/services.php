@@ -23,8 +23,5 @@ return [
         ],
     ],
 
-    'hari_libur' => [
-        'url' => env('HARI_LIBUR_API_URL', 'https://api-hari-libur.pages.dev/api'),
-    ],
 
 ];
