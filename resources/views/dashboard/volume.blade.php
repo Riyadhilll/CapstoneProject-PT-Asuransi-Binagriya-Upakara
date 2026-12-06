@@ -1,14 +1,14 @@
 @extends('dashboard.kerangka')
 @section('halaman')
 @php
-    $angka = fn ($v, $des = 1) => $v === null ? '–' : number_format((float) $v, $des, ',', '.');
+    $langsung = \App\Support\Persen::angka($ringkas->jml_langsung, $ringkas->masuk);
     $totalJenis = max(1, $perJenis->sum());
 @endphp
 <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
     <div class="kartu p-4">
         <p class="text-xs font-semibold text-slate-900">Layanan diterima</p>
         <p class="mt-3 text-[28px] leading-none font-bold text-slate-900">{{ (int) $ringkas->masuk }}<span class="ml-2 text-xs font-normal text-slate-500">layanan</span></p>
-        <p class="mt-3 text-[11px] text-slate-500">{{ $angka($ringkas->pct_langsung) }}% selesai saat diterima</p>
+        <p class="mt-3 text-[11px] text-slate-500">{{ $langsung === null ? 'Belum ada layanan pada periode ini' : $langsung.'% selesai saat diterima' }}</p>
     </div>
 </div>
 

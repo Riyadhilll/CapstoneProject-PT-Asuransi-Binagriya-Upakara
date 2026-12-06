@@ -2,13 +2,13 @@
 @section('halaman')
 @php
     $tgl = fn ($d) => $d ? date('d-m-Y', strtotime($d)) : '–';
-    $angka = fn ($v, $des = 1) => $v === null ? '–' : number_format((float) $v, $des, ',', '.');
+    $tepat = \App\Support\Persen::angka($ringkas->jml_tepat, $ringkas->jml_dinilai);
 @endphp
 <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
     <div class="rounded-[10px] bg-navy p-4 text-white">
         <p class="text-xs font-semibold text-navy-ink">Selesai sesuai tenggat</p>
-        <p class="mt-3 text-[28px] leading-none font-bold">{{ $angka($ringkas->pct_tepat) }}<span class="ml-1 text-xs font-normal text-navy-ink">%</span></p>
-        <p class="mt-3 text-[11px] text-navy-ink">{{ (int) $ringkas->jml_tepat }} dari {{ (int) $ringkas->jml_dinilai }} layanan jatuh tempo · {{ (int) $ringkas->jml_diperpanjang }} diperpanjang</p>
+        <p class="mt-3 text-[28px] leading-none font-bold">{{ $tepat ?? '–' }}@if ($tepat !== null)<span class="ml-1 text-xs font-normal text-navy-ink">%</span>@endif</p>
+        <p class="mt-3 text-[11px] text-navy-ink">{{ $tepat === null ? 'Belum ada layanan yang jatuh tempo' : (int) $ringkas->jml_tepat.' dari '.(int) $ringkas->jml_dinilai.' layanan jatuh tempo' }} · {{ (int) $ringkas->jml_diperpanjang }} diperpanjang</p>
     </div>
 </div>
 
