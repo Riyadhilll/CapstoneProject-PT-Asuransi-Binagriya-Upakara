@@ -66,7 +66,6 @@
                         <div class="grid grid-cols-[80px_1fr]"><dt class="text-slate-500">{{ $k }}</dt><dd class="font-semibold break-all text-slate-900">{{ $v }}</dd></div>
                     @endforeach
                 </dl>
-                <p class="mt-4 rounded-md border border-dashed border-primer/40 bg-primer-muda/50 px-2.5 py-2 text-[11px] text-primer-tua">Akses data konsumen dibatasi sesuai peran pengguna (UU PDP)</p>
             </section>
         </div>
 

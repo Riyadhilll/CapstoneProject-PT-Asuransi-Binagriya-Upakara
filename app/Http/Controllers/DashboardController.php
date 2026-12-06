@@ -28,7 +28,7 @@ class DashboardController extends Controller
         $f = $this->saring($request);
 
         return $this->tampil('volume', $f, [
-            'ringkas' => $this->fakta($f)->selectRaw('count(*) as masuk, round(100 * avg(f.selesai_saat_diterima), 1) as pct_langsung')->first(),
+            'ringkas' => $this->fakta($f)->selectRaw('count(*) as masuk, sum(f.selesai_saat_diterima) as jml_langsung')->first(),
             'perKanal' => $this->fakta($f)->join('mart_dim_kanal as k', 'k.kanal_id', '=', 'f.kanal_id')
                 ->groupBy('k.kanal_id', 'k.nama')->selectRaw('k.nama, count(*) as n')->orderByDesc('n')->get(),
             'perJenis' => $this->fakta($f)->groupBy('f.jenis')->selectRaw('f.jenis, count(*) as n')->orderByDesc('n')->pluck('n', 'jenis'),

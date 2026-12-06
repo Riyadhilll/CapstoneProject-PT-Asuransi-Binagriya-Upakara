@@ -1,6 +1,8 @@
 @extends('layouts.app', ['judul' => 'Dashboard'])
 @section('remah', 'Beranda / Dashboard')
 @section('isi')
+{{-- KF18/B.9: muat ulang tiap 30 detik; URL yang sama dimuat ulang sehingga filter di query string tetap terbawa. --}}
+<meta http-equiv="refresh" content="30">
 @php
     $halamanList = [
         'dashboard' => 'Volume Layanan',
