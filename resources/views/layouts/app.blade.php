@@ -38,7 +38,7 @@
                     @foreach ($menu as [$rute, $label, , $aktifDi])
                         @php $aktif = request()->routeIs(...$aktifDi); @endphp
                         <a href="{{ route($rute) }}" @if ($aktif) aria-current="page" @endif @class([
-                            'relative block rounded-lg px-4 py-2.5 text-[13px] whitespace-nowrap lg:-mx-3 lg:px-7',
+                            'relative block rounded-lg px-4 py-2.5 text-[13px] whitespace-nowrap lg:-mx-3 lg:px-6 lg:whitespace-normal lg:leading-snug',
                             'bg-navy-2 font-semibold text-white' => $aktif,
                             'text-navy-ink hover:bg-navy-2/60' => ! $aktif,
                         ])>
