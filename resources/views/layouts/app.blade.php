@@ -29,7 +29,9 @@
 <aside class="bg-navy lg:fixed lg:inset-y-0 lg:left-0 lg:w-60">
     <div class="flex items-center gap-4 px-4 py-3 lg:block lg:px-6 lg:pt-3 lg:pb-0">
         <a href="{{ route('beranda') }}" class="block shrink-0 lg:border-b lg:border-navy-2 lg:pb-3">
-            <img src="{{ asset('img/logo-binagriya.png') }}" alt="Binagriya General Insurance" class="h-10 w-auto lg:h-[54px]">
+            <span class="inline-flex rounded-xl bg-white px-3.5 py-2 shadow-sm">
+                <img src="{{ asset('img/logo-binagriya.png') }}" alt="Binagriya General Insurance" class="h-9 w-auto lg:h-11">
+            </span>
         </a>
         <nav class="flex min-w-0 gap-1 overflow-x-auto lg:mt-5 lg:block lg:space-y-6 lg:overflow-visible" aria-label="Menu utama">
             @foreach ($grup as $namaGrup => $menu)
