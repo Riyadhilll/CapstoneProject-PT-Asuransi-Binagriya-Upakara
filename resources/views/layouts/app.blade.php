@@ -18,7 +18,7 @@
     $grup = array_filter([
         'Utama' => array_filter([
             ['dashboard', 'Dashboard', $peran !== 'pic', ['dashboard', 'dashboard.*']],
-            ['layanan.create', 'Catat Layanan', $peran === 'petugas', ['layanan.create']],
+            ['layanan.create', 'Catat Pertanyaan atau Pengaduan', $peran === 'petugas', ['layanan.create']],
             ['tugas', 'Tugas Saya', $peran === 'pic', ['tugas']],
             ['layanan.index', 'Daftar Layanan', true, ['layanan.index', 'layanan.show']],
         ], fn ($m) => $m[2]),

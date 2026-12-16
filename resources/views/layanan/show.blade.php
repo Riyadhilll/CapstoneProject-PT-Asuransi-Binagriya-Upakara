@@ -70,7 +70,7 @@
         </div>
 
         <section class="kartu p-5">
-            <h2 class="judul text-[15px]">Uraian Layanan</h2>
+            <h2 class="judul text-[15px]">Uraian Layanan atau Pengaduan</h2>
             <p class="mt-3 text-[13px] leading-relaxed whitespace-pre-line text-slate-700">{{ $layanan->uraian }}</p>
             @if ($selesai)
                 <div class="mt-4 rounded-lg bg-emerald-50 p-3.5">

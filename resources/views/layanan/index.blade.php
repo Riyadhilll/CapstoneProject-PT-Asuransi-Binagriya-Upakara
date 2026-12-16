@@ -11,7 +11,7 @@
         <p class="mt-1 text-xs text-slate-500">Seluruh layanan yang tercatat beserta status dan tenggatnya</p>
     </div>
     @if (auth()->user()->peran->value === 'petugas')
-        <a href="{{ route('layanan.create') }}" class="btn-primer">+ Catat Layanan</a>
+        <a href="{{ route('layanan.create') }}" class="btn-primer">+ Catat Pertanyaan atau Pengaduan</a>
     @endif
 </div>
 

@@ -1,10 +1,10 @@
-@extends('layouts.app', ['judul' => 'Catat Layanan'])
-@section('remah', 'Layanan / Catat Layanan Baru')
+@extends('layouts.app', ['judul' => 'Catat Pertanyaan atau Pengaduan'])
+@section('remah', 'Layanan / Catat Pertanyaan atau Pengaduan')
 @section('isi')
 @php $metode = ['email' => 'Email', 'telepon' => 'Telepon', 'whatsapp' => 'WhatsApp', 'tatap_muka' => 'Tatap muka']; @endphp
 <div class="flex flex-wrap items-start justify-between gap-4">
     <div>
-        <h1 class="judul text-[22px]">Catat Layanan Baru</h1>
+        <h1 class="judul text-[22px]">Catat Pertanyaan atau Pengaduan</h1>
         <p class="mt-1 text-xs text-slate-500">Formulir terstandar untuk pertanyaan dan pengaduan dari seluruh kanal</p>
     </div>
     <div class="flex gap-2">
@@ -69,7 +69,7 @@
                     <p class="mt-1 text-[11px] text-slate-500">Kosongkan bila belum lengkap; tenggat belum berjalan.</p>
                 </div>
                 <div class="md:col-span-2">
-                    <label for="uraian" class="label">Uraian Layanan *</label>
+                    <label for="uraian" class="label">Uraian Layanan atau Pengaduan *</label>
                     <textarea id="uraian" name="uraian" rows="3" required class="input">{{ old('uraian') }}</textarea>
                 </div>
             </div>

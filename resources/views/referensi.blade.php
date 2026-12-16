@@ -91,7 +91,7 @@
             @csrf
             @if ($ubah) @method('PUT') @endif
             <h2 class="judul text-[15px]">{{ $judulForm }}</h2>
-            <p class="mt-0.5 text-[11px] text-slate-500">{{ $tab === 'libur' ? 'Dikecualikan dari perhitungan tenggat hari kerja' : 'Langsung tersedia di formulir Catat Layanan' }}</p>
+            <p class="mt-0.5 text-[11px] text-slate-500">{{ $tab === 'libur' ? 'Dikecualikan dari perhitungan tenggat hari kerja' : 'Langsung tersedia di formulir Catat Pertanyaan atau Pengaduan' }}</p>
             <div class="mt-4 space-y-4">
                 @if ($tab === 'libur')
                     <div><label for="tanggal" class="label">Tanggal *</label><input id="tanggal" type="date" name="tanggal" value="{{ $nilai('tanggal') }}" min="2020-01-01" max="2035-12-31" required class="input"></div>
