@@ -5,6 +5,7 @@ use App\Http\Controllers\AkunController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LayananController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\ReferensiController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +31,12 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/layanan/{layanan}', [LayananController::class, 'show'])->whereNumber('layanan')->name('layanan.show');
+
+    Route::prefix('notifikasi')->controller(NotifikasiController::class)->group(function () {
+        Route::get('/', 'index')->name('notifikasi.index');
+        Route::get('/{riwayat}/baca', 'baca')->whereNumber('riwayat')->name('notifikasi.baca');
+        Route::post('/baca-semua', 'bacaSemua')->name('notifikasi.baca-semua');
+    });
 
     Route::middleware('peran:pic')->group(function () {
         Route::get('/tugas', [LayananController::class, 'tugas'])->name('tugas');

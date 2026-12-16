@@ -11,7 +11,9 @@
 <body class="min-h-screen bg-white text-slate-800 antialiased">
 <div class="grid min-h-screen lg:grid-cols-[760fr_680fr]">
     <section class="flex flex-col bg-navy px-6 py-10 text-white sm:px-16 lg:py-14">
-        <img src="{{ asset('img/logo-binagriya.png') }}" alt="Binagriya General Insurance" class="h-16 w-auto self-start lg:h-[86px]">
+        <div class="inline-flex self-start rounded-xl bg-white px-4 py-2.5 shadow-sm">
+            <img src="{{ asset('img/logo-binagriya.png') }}" alt="Binagriya General Insurance" class="h-14 w-auto lg:h-[70px]">
+        </div>
         <div class="my-10 max-w-xl lg:my-auto">
             <span class="block h-[3px] w-14 bg-gold" aria-hidden="true"></span>
             <h1 class="mt-6 font-serif text-3xl leading-tight font-bold lg:text-[34px]">Sistem Informasi Layanan Konsumen</h1>
