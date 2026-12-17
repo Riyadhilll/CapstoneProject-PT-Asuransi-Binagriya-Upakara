@@ -13,11 +13,16 @@ use App\Models\Perpanjangan;
 use App\Models\Status;
 use App\Support\Audit;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use OpenSpout\Common\Entity\Cell\StringCell;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\Style;
+use OpenSpout\Writer\XLSX\Writer;
 
 class LayananController extends Controller
 {
@@ -31,10 +36,7 @@ class LayananController extends Controller
     public function index(Request $request)
     {
         $f = $request->validate(self::FILTER);
-        $user = $request->user();
-        $dasar = fn () => Layanan::query()
-            ->when($user->peran === Peran::Pic, fn ($q) => $q->where('layanan.pic_id', $user->id))
-            ->tap($this->filter($f));
+        $dasar = fn () => $this->daftar($request->user(), $f);
 
         $layanan = $dasar()
             ->with(['konsumen', 'kanal', 'status', 'divisiTujuan', 'pic'])
@@ -50,6 +52,35 @@ class LayananController extends Controller
             'jumlah' => $dasar()->groupBy('status_kode')->selectRaw('status_kode, count(*) as n')->pluck('n', 'status_kode'),
             ...$this->referensi(),
         ]);
+    }
+
+    /** Semua baris Daftar Layanan yang lolos filter dan tab status, tanpa email dan telepon konsumen (UU 27/2022). */
+    public function ekspor(Request $request)
+    {
+        $f = $request->validate(self::FILTER);
+        $berkas = tempnam(sys_get_temp_dir(), 'ekspor');
+        $xlsx = new Writer;
+        $xlsx->openToFile($berkas);
+        // Semua sel dipaksa teks: isian pengguna yang diawali "=" tidak boleh menjadi rumus Excel (formula injection).
+        $baris = fn (array $nilai, ?Style $gaya = null) => new Row(array_map(fn ($v) => new StringCell((string) $v, null), $nilai), $gaya);
+        $xlsx->addRow($baris([
+            'Nomor Layanan', 'Tanggal Diterima', 'Nama Konsumen', 'Kanal', 'Kategori', 'Jenis', 'Bentuk',
+            'Divisi Tujuan', 'PIC', 'Status', 'Tenggat', 'Tanggal Selesai', 'Metode Penyampaian Hasil',
+        ], (new Style)->setFontBold()));
+
+        $this->daftar($request->user(), $f)
+            ->with(['konsumen', 'kanal', 'kategori', 'status', 'divisiTujuan', 'pic'])
+            ->when($f['status'] ?? null, fn ($q, $v) => $q->where('layanan.status_kode', $v))
+            ->orderByDesc('layanan.diterima_pada')->orderByDesc('layanan.id')
+            ->lazy(500)
+            ->each(fn (Layanan $l) => $xlsx->addRow($baris([
+                $l->nomor, $l->diterima_pada->format('Y-m-d H:i'), $l->konsumen->nama, $l->kanal->nama, $l->kategori->nama,
+                ucfirst($l->jenis), ucfirst($l->bentuk), $l->divisiTujuan?->nama ?? '', $l->pic?->nama ?? '', $l->status->nama,
+                $l->tenggat?->format('Y-m-d') ?? '', $l->selesai_pada?->format('Y-m-d H:i') ?? '', Layanan::METODE[$l->metode_penyampaian] ?? '',
+            ])));
+        $xlsx->close();
+
+        return response()->download($berkas, 'daftar_layanan_'.now()->format('Ymd_Hi').'.xlsx')->deleteFileAfterSend();
     }
 
     public function tugas(Request $request)
@@ -152,6 +183,19 @@ class LayananController extends Controller
         ]);
     }
 
+    public function ringkasan(Layanan $layanan)
+    {
+        Gate::authorize('lihat-layanan', $layanan);
+        $layanan->load(['konsumen', 'kanal', 'kategori', 'status', 'divisiTujuan', 'pic', 'pencatat', 'riwayat.pengguna', 'perpanjangan']);
+
+        return view('layanan.ringkasan', [
+            'layanan' => $layanan,
+            'namaPengguna' => Pengguna::pluck('nama', 'id')->all(),
+            'namaDivisi' => Divisi::pluck('nama', 'id')->all(),
+            'namaStatus' => Status::pluck('nama', 'kode')->all(),
+        ]);
+    }
+
     public function status(Request $request, Layanan $layanan)
     {
         Gate::authorize('tangani-layanan', $layanan);
@@ -198,6 +242,14 @@ class LayananController extends Controller
         });
 
         return back()->with('pesan', "Tenggat diperpanjang {$v['tambahan_hk']} hari kerja.");
+    }
+
+    /** Dasar Daftar Layanan: PIC hanya melihat layanan yang ditugaskan kepadanya. */
+    private function daftar(Pengguna $user, array $f): Builder
+    {
+        return Layanan::query()
+            ->when($user->peran === Peran::Pic, fn ($q) => $q->where('layanan.pic_id', $user->id))
+            ->tap($this->filter($f));
     }
 
     private function filter(array $f): Closure

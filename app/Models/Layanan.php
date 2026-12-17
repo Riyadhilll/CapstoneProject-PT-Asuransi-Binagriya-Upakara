@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Layanan extends Model
 {
+    public const METODE = ['email' => 'Email', 'telepon' => 'Telepon', 'whatsapp' => 'WhatsApp', 'tatap_muka' => 'Tatap muka'];
 
     protected function casts(): array
     {

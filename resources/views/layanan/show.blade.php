@@ -2,7 +2,7 @@
 @section('remah', 'Daftar Layanan / Detail Layanan')
 @section('isi')
 @php
-    $metode = ['email' => 'Email', 'telepon' => 'Telepon', 'whatsapp' => 'WhatsApp', 'tatap_muka' => 'Tatap muka'];
+    $metode = \App\Models\Layanan::METODE;
     $selesai = $layanan->status_kode === 'SELESAI';
     $tambahan = $layanan->perpanjangan->sum('tambahan_hk');
     $sisaPerpanjangan = max(0, \App\Models\Perpanjangan::BATAS_HK - $tambahan);
@@ -29,9 +29,12 @@
             <p class="mt-1 text-xs text-slate-500">Diterima {{ $layanan->diterima_pada->format('d-m-Y, H:i') }} melalui {{ $layanan->kanal->nama }} · dicatat oleh {{ $layanan->pencatat->nama }}</p>
         </div>
     </div>
-    @can('tangani-layanan', $layanan)
-        @if ($bisaPerpanjang)<a href="#perpanjang" class="btn-garis">Catat Perpanjangan</a>@endif
-    @endcan
+    <div class="flex flex-wrap gap-2">
+        <a href="{{ route('layanan.ringkasan', $layanan) }}" target="_blank" rel="noopener" class="btn-garis">Ringkasan</a>
+        @can('tangani-layanan', $layanan)
+            @if ($bisaPerpanjang)<a href="#perpanjang" class="btn-garis">Catat Perpanjangan</a>@endif
+        @endcan
+    </div>
 </div>
 
 <ol class="kartu mt-5 flex items-center gap-3 overflow-x-auto px-5 py-4">

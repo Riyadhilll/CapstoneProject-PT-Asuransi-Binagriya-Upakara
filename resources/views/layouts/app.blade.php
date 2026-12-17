@@ -26,7 +26,7 @@
         'Pengaturan' => $peran === 'admin' ? [['akun.index', 'Kelola Akun', true, ['akun.*']], ['referensi.index', 'Data Referensi', true, ['referensi.*']], ['etl', 'Log ETL', true, ['etl']]] : [],
     ]);
 @endphp
-<aside class="bg-navy lg:fixed lg:inset-y-0 lg:left-0 lg:w-60">
+<aside class="bg-navy print:hidden lg:fixed lg:inset-y-0 lg:left-0 lg:w-60">
     <div class="flex items-center gap-4 px-4 py-3 lg:block lg:px-6 lg:pt-3 lg:pb-0">
         <a href="{{ route('beranda') }}" class="block shrink-0 lg:border-b lg:border-navy-2 lg:pb-3">
             <span class="inline-flex rounded-xl bg-white px-3.5 py-2 shadow-sm">
@@ -54,8 +54,8 @@
     </div>
 </aside>
 
-<div class="lg:pl-60">
-    <header class="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-7">
+<div class="lg:pl-60 print:pl-0">
+    <header class="flex flex-wrap print:hidden items-center gap-x-6 gap-y-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-7">
         <p class="text-xs text-slate-500">@yield('remah', $judul ?? '')</p>
         <div class="ml-auto flex items-center gap-3">
             <div class="relative" data-notif-wrap>
