@@ -31,30 +31,38 @@ class ValidasiInputTest extends TestCase
         ]);
     }
 
-    public function test_telepon_berisi_huruf_ditolak_dan_isian_lain_tetap(): void
+    public function test_telepon_berisi_huruf_ditolak_dan_isian_tampil_tanpa_awalan(): void
     {
         // Ikuti redirect dalam satu langkah: assertSessionHasErrors sebelum request berikutnya mengganggu error bag di sesi JSON.
         $this->followingRedirects();
-        $this->kirim(['telepon' => '0812abc4567'])
+        $this->kirim(['telepon' => '+62 812abc'])
             ->assertSee('Catat Pertanyaan atau Pengaduan')
-            ->assertSee('inputmode="numeric"', false)
-            ->assertSee('pattern="\+?[0-9]{8,15}"', false)
-            ->assertSeeInOrder(['id="telepon"', 'aria-invalid="true"', 'id="galat-telepon"', 'text-red-600', 'Nomor telepon hanya boleh berisi angka'], false)
+            ->assertSeeInOrder(['+62', 'id="telepon"', 'inputmode="tel"', 'placeholder="812xxxxxxxx"', 'value="812abc"', 'aria-invalid="true"', 'id="galat-telepon"', 'text-red-600', 'Nomor telepon harus 8 sampai 13 digit angka'], false)
             ->assertSee('value="Nasabah Uji"', false)
             ->assertSee('Klaim belum dibayar');
     }
 
-    public function test_telepon_terlalu_pendek_ditolak(): void
+    public function test_telepon_berhuruf_atau_terlalu_pendek_ditolak(): void
     {
-        $this->kirim(['telepon' => '0812345'])->assertSessionHasErrors('telepon');
-        $this->kirim(['telepon' => '+1234567890123456'])->assertSessionHasErrors('telepon');
+        foreach (['0812abc', '0812', '+62 0812345678', '81234567890123'] as $telepon) {
+            $this->kirim(['telepon' => $telepon])->assertSessionHasErrors('telepon');
+        }
+        $this->assertSame(0, Konsumen::where('nama', 'Nasabah Uji')->count());
     }
 
-    public function test_telepon_awalan_62_dan_email_domain_apa_pun_diterima(): void
+    public function test_berbagai_format_telepon_tersimpan_sebagai_62(): void
     {
-        $this->kirim(['telepon' => '+6281234567890', 'email' => 'budi.santoso@gmail.com'])->assertRedirect()->assertSessionHasNoErrors();
+        foreach (['081234567890', '81234567890', '6281234567890', '+62 812 3456 7890', '0812-3456-7890'] as $telepon) {
+            $this->kirim(['telepon' => $telepon])->assertRedirect()->assertSessionHasNoErrors();
+            $this->assertSame('+6281234567890', Konsumen::latest('id')->value('telepon'), $telepon);
+        }
+    }
 
-        $this->assertSame('+6281234567890', Konsumen::latest('id')->value('telepon'));
+    public function test_email_domain_apa_pun_diterima(): void
+    {
+        $this->kirim(['email' => 'budi.santoso@gmail.com'])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame('budi.santoso@gmail.com', Konsumen::latest('id')->value('email'));
     }
 
     public function test_email_tanpa_at_dan_uraian_kosong_tampil_di_bawah_kolom(): void

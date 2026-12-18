@@ -133,10 +133,14 @@ class LayananController extends Controller
     public function store(Request $request)
     {
         $tglDiterima = preg_match('/^\d{4}-\d{2}-\d{2}/', (string) $request->input('diterima_pada'), $m) ? $m[0] : null;
+        // Kolom menampilkan "+62" tetap; terima juga isian dengan 0, 62, +62, spasi, atau tanda hubung.
+        if (is_string($telepon = $request->input('telepon'))) {
+            $request->merge(['telepon' => preg_replace('/^(\+?62|0)/', '', str_replace([' ', '-'], '', $telepon))]);
+        }
         $data = $request->validate([
             'nama' => 'required|string|max:150',
             'email' => 'required|email|max:150',
-            'telepon' => ['required', 'string', 'regex:/^\+?[0-9]{8,15}$/'],
+            'telepon' => ['required', 'string', 'regex:/^[1-9][0-9]{7,12}$/'],
             'kanal_id' => 'required|exists:kanal,id',
             'kategori_id' => 'required|exists:kategori,id',
             'jenis' => 'required|in:pertanyaan,pengaduan',
@@ -151,6 +155,7 @@ class LayananController extends Controller
             'pic_id' => 'exclude_if:selesai_saat_diterima,1|required|exists:pengguna,id',
         ]);
         $data['selesai_saat_diterima'] = $request->boolean('selesai_saat_diterima');
+        $data['telepon'] = '+62'.$data['telepon'];
 
         $layanan = Audit::run(function () use ($data) {
             $konsumen = Konsumen::create(Arr::only($data, ['nama', 'email', 'telepon']));

@@ -23,7 +23,10 @@
                 <div><label for="email" class="label">Alamat Email *</label><input id="email" type="email" name="email" value="{{ old('email') }}" required maxlength="150" class="input" @error('email') aria-invalid="true" aria-describedby="galat-email" @enderror><x-galat untuk="email" /></div>
                 <div>
                     <label for="telepon" class="label">Nomor Telepon *</label>
-                    <input id="telepon" type="tel" inputmode="numeric" pattern="\+?[0-9]{8,15}" title="Hanya angka (boleh diawali +), 8 sampai 15 digit" name="telepon" value="{{ old('telepon') }}" required maxlength="16" placeholder="081234567890" class="input" @error('telepon') aria-invalid="true" aria-describedby="galat-telepon" @enderror>
+                    <div class="relative">
+                        <span id="awalan-telepon" class="pointer-events-none absolute inset-y-0 left-0 flex items-center border-r border-slate-200 px-3 text-sm font-medium text-slate-600">+62</span>
+                        <input id="telepon" type="tel" inputmode="tel" placeholder="812xxxxxxxx" pattern="[0-9 +\-]{8,20}" title="Hanya angka, spasi, atau tanda hubung" name="telepon" value="{{ old('telepon') }}" required maxlength="20" autocomplete="tel-national" class="input pl-14" aria-describedby="awalan-telepon{{ $errors->has('telepon') ? ' galat-telepon' : '' }}" @error('telepon') aria-invalid="true" @enderror>
+                    </div>
                     <x-galat untuk="telepon" />
                 </div>
             </div>
