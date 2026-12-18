@@ -28,7 +28,8 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('layouts.app', function ($view) {
             $user = auth()->user();
-            if (! $user) {
+            // Pimpinan dan Admin memantau lewat dashboard: tanpa lonceng, jadi tidak perlu query notifikasi.
+            if (! in_array($user?->peran, [Peran::Petugas, Peran::Pic], true)) {
                 return;
             }
 

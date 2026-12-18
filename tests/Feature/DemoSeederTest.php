@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Konsumen;
 use App\Models\Layanan;
 use App\Models\Pengguna;
+use App\Models\RiwayatLayanan;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -44,6 +45,12 @@ class DemoSeederTest extends TestCase
 
         foreach (Pengguna::where('peran', 'pic')->where('aktif', true)->get() as $pic) {
             $this->assertTrue(Layanan::where('pic_id', $pic->id)->where('status_kode', '!=', 'SELESAI')->exists(), "{$pic->username} punya tugas aktif");
+        }
+
+        // Riwayat buatan seeder bukan notifikasi baru: ada isinya, tetapi semuanya sudah dibaca.
+        foreach (Pengguna::whereIn('peran', ['petugas', 'pic'])->get() as $u) {
+            $this->assertTrue(RiwayatLayanan::query()->untukPengguna($u)->exists(), "{$u->username} punya riwayat notifikasi");
+            $this->assertSame(0, RiwayatLayanan::query()->untukPengguna($u)->belumDibaca($u)->count(), "{$u->username} tanpa notifikasi belum dibaca");
         }
     }
 }

@@ -18,6 +18,7 @@ class DemoSeeder extends Seeder
     public function run(): void
     {
         mt_srand(7);
+        $riwayatAwal = (int) DB::table('riwayat_layanan')->max('id');
         $petugas = Pengguna::where('username', 'petugas1')->firstOrFail();
         $pics = Pengguna::where('peran', 'pic')->where('aktif', true)->get();
         $kategori = Kategori::all();
@@ -117,5 +118,13 @@ class DemoSeeder extends Seeder
 
         Auth::forgetUser();
         Audit::jalankanEtl();
+
+        // Riwayat buatan seeder bukan kejadian baru: tandai sudah dibaca agar lonceng tidak penuh data dummy.
+        DB::table('notifikasi_dibaca')->insertOrIgnoreUsing(
+            ['pengguna_id', 'riwayat_layanan_id', 'dibaca_pada'],
+            DB::table('pengguna')->crossJoin('riwayat_layanan')
+                ->where('riwayat_layanan.id', '>', $riwayatAwal)
+                ->select('pengguna.id', 'riwayat_layanan.id as riwayat_id', DB::raw('NOW()')),
+        );
     }
 }

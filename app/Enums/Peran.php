@@ -11,7 +11,7 @@ enum Peran: string
     public function label(): string
     {
         return match ($this) {
-            self::Petugas => 'Petugas Pelayanan',
+            self::Petugas => 'Petugas Pemasaran',
             self::Pic => 'PIC',
             self::Pimpinan => 'Pimpinan',
             self::Admin => 'Admin',

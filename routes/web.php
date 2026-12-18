@@ -34,7 +34,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/layanan/{layanan}', [LayananController::class, 'show'])->whereNumber('layanan')->name('layanan.show');
     Route::get('/layanan/{layanan}/ringkasan', [LayananController::class, 'ringkasan'])->whereNumber('layanan')->name('layanan.ringkasan');
 
-    Route::prefix('notifikasi')->controller(NotifikasiController::class)->group(function () {
+    Route::prefix('notifikasi')->middleware('peran:petugas,pic')->controller(NotifikasiController::class)->group(function () {
         Route::get('/', 'index')->name('notifikasi.index');
         Route::get('/{riwayat}/baca', 'baca')->whereNumber('riwayat')->name('notifikasi.baca');
         Route::post('/baca-semua', 'bacaSemua')->name('notifikasi.baca-semua');

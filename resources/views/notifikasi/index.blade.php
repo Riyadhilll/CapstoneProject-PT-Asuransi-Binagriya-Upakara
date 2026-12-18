@@ -1,10 +1,10 @@
-@extends('layouts.app', ['judul' => 'Notifikasi Nasabah'])
+@extends('layouts.app', ['judul' => 'Notifikasi'])
 @section('remah', 'Notifikasi')
 @section('isi')
 <div class="flex flex-wrap items-center justify-between gap-4">
     <div>
-        <h1 class="judul text-[22px]">Notifikasi Riwayat Nasabah</h1>
-        <p class="mt-1 text-xs text-slate-500">Setiap pembaruan riwayat pertanyaan atau pengaduan nasabah tercatat otomatis di sini.</p>
+        <h1 class="judul text-[22px]">Notifikasi</h1>
+        <p class="mt-1 text-xs text-slate-500">{{ auth()->user()->peran === \App\Enums\Peran::Pic ? 'Layanan yang baru ditugaskan atau dialihkan kepada Anda.' : 'Perubahan status, perpanjangan tenggat, dan pengalihan PIC pada layanan yang Anda catat.' }}</p>
     </div>
     @if ($belumDibaca > 0)
         <form method="post" action="{{ route('notifikasi.baca-semua') }}">
@@ -30,7 +30,7 @@
                     <span class="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">{{ $n->layanan?->nomor }}</span>
                     <span class="text-[11px] text-slate-500">{{ ucfirst($n->layanan?->jenis ?? '') }}</span>
                 </div>
-                <p class="mt-1 text-xs font-medium text-slate-800">{{ $n->ringkasan($namaStatus, $namaPengguna, $namaDivisi) }}</p>
+                <p class="mt-1 text-xs font-medium text-slate-800">{{ $n->kalimatNotifikasi(auth()->user(), $namaStatus, $namaPengguna, $namaDivisi) }}</p>
                 @if ($n->catatan)
                     <p class="mt-1 text-xs text-slate-600">Catatan: {{ $n->catatan }}</p>
                 @endif
