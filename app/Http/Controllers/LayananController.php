@@ -136,7 +136,7 @@ class LayananController extends Controller
         $data = $request->validate([
             'nama' => 'required|string|max:150',
             'email' => 'required|email|max:150',
-            'telepon' => 'required|string|max:20',
+            'telepon' => ['required', 'string', 'regex:/^\+?[0-9]{8,15}$/'],
             'kanal_id' => 'required|exists:kanal,id',
             'kategori_id' => 'required|exists:kategori,id',
             'jenis' => 'required|in:pertanyaan,pengaduan',
@@ -234,7 +234,8 @@ class LayananController extends Controller
     public function perpanjang(Request $request, Layanan $layanan)
     {
         Gate::authorize('tangani-layanan', $layanan);
-        $v = $request->validate(['tambahan_hk' => 'required|integer|min:1|max:'.Perpanjangan::BATAS_HK, 'alasan' => 'required|string|max:1000']);
+        // Bag terpisah: form Alihkan di halaman yang sama juga punya kolom "alasan".
+        $v = $request->validateWithBag('perpanjangan', ['tambahan_hk' => 'required|integer|min:1|max:'.Perpanjangan::BATAS_HK, 'alasan' => 'required|string|max:1000']);
 
         Audit::run(function () use ($layanan, $v) {
             Perpanjangan::create([...$v, 'layanan_id' => $layanan->id, 'oleh' => auth()->id()]);

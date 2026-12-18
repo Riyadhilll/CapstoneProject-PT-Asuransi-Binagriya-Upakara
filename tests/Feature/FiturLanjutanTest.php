@@ -28,7 +28,7 @@ class FiturLanjutanTest extends TestCase
         $pic = $this->akun('pic.klm1');
 
         return [
-            'nama' => 'Dummy', 'email' => 'd@contoh.id', 'telepon' => '0800', 'kanal_id' => 1, 'kategori_id' => 1,
+            'nama' => 'Dummy', 'email' => 'd@contoh.id', 'telepon' => '081234567890', 'kanal_id' => 1, 'kategori_id' => 1,
             'jenis' => 'pengaduan', 'bentuk' => 'lisan', 'uraian' => 'uji', 'diterima_pada' => now()->format('Y-m-d\TH:i'),
             'divisi_tujuan_id' => $pic->divisi_id, 'pic_id' => $pic->id, ...$ubah,
         ];
@@ -112,7 +112,7 @@ class FiturLanjutanTest extends TestCase
         $l = $this->catatLewatWeb();
         $this->actingAs($this->akun('pic.klm1'));
 
-        $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 11, 'alasan' => 'x'])->assertSessionHasErrors('tambahan_hk');
+        $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 11, 'alasan' => 'x'])->assertSessionHasErrorsIn('perpanjangan', 'tambahan_hk');
         $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 7, 'alasan' => 'menunggu survei'])->assertSessionHasNoErrors();
         $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 4, 'alasan' => 'x'])
             ->assertSessionHasErrors(['db' => 'Total perpanjangan melebihi 10 hari kerja (POJK 22/2023)']);

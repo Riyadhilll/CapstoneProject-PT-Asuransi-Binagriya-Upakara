@@ -106,10 +106,11 @@
         @if (session('pesan'))
             <div class="mb-4 rounded-[10px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{{ session('pesan') }}</div>
         @endif
-        @if ($errors->any())
+        @php $semuaGalat = collect($errors->getBags())->flatMap(fn ($bag) => $bag->all()); @endphp
+        @if ($semuaGalat->isNotEmpty())
             <div class="mb-4 rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
                 <p class="font-semibold">Data belum bisa disimpan</p>
-                <ul class="mt-1 list-disc pl-5">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
+                <ul class="mt-1 list-disc pl-5">@foreach ($semuaGalat as $e)<li>{{ $e }}</li>@endforeach</ul>
             </div>
         @endif
         @yield('isi')
