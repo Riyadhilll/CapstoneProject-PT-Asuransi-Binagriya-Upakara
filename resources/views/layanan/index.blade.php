@@ -17,7 +17,7 @@
 
 <div class="kartu mt-5 overflow-hidden">
     @include('partials.tabs', ['tabs' => $tabs, 'param' => 'status', 'aktif' => request('status', '')])
-    @include('partials.filter', ['tetap' => ['status']])
+    @include('partials.filter', ['tetap' => ['status'], 'ekspor' => auth()->user()->peran === \App\Enums\Peran::Admin ? null : route('layanan.ekspor', request()->except('page'))])
     <div class="relative overflow-x-auto">
         <table class="w-full text-left">
             <thead class="bg-slate-50"><tr>

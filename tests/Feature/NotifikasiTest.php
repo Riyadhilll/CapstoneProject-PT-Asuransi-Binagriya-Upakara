@@ -21,7 +21,7 @@ class NotifikasiTest extends TestCase
     private function catatUntuk(Pengguna $pic, string $namaKonsumen = 'Nasabah Uji'): Layanan
     {
         $this->actingAs($this->akun('petugas1'))->post('/layanan', [
-            'nama' => $namaKonsumen, 'email' => 'nasabah@contoh.id', 'telepon' => '081234',
+            'nama' => $namaKonsumen, 'email' => 'nasabah@contoh.id', 'telepon' => '081234567890',
             'kanal_id' => 1, 'kategori_id' => 1, 'jenis' => 'pengaduan', 'bentuk' => 'lisan',
             'uraian' => 'Uji notifikasi riwayat', 'diterima_pada' => now()->subHour()->format('Y-m-d\TH:i'),
             'divisi_tujuan_id' => $pic->divisi_id, 'pic_id' => $pic->id,

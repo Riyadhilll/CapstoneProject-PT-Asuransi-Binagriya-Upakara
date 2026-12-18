@@ -34,6 +34,7 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator {
     .judul { @apply font-serif font-bold tracking-tight text-slate-900; }
     .label { @apply mb-1.5 block text-xs font-semibold text-slate-700; }
     .input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primer focus:ring-2 focus:ring-primer/20 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500; }
+    .input[aria-invalid="true"] { @apply border-red-500 focus:border-red-500 focus:ring-red-500/20; }
     .btn-primer { @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-primer px-4 py-2.5 text-sm font-semibold text-white hover:bg-primer-tua focus-visible:ring-2 focus-visible:ring-primer/40 focus-visible:outline-none; }
     .btn-garis { @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-primer/40 focus-visible:outline-none; }
     .th { @apply px-3 py-3 first:pl-5 text-[10px] font-semibold tracking-wider whitespace-nowrap text-slate-500 uppercase; }

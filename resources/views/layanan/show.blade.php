@@ -2,7 +2,7 @@
 @section('remah', 'Daftar Layanan / Detail Layanan')
 @section('isi')
 @php
-    $metode = ['email' => 'Email', 'telepon' => 'Telepon', 'whatsapp' => 'WhatsApp', 'tatap_muka' => 'Tatap muka'];
+    $metode = \App\Models\Layanan::METODE;
     $selesai = $layanan->status_kode === 'SELESAI';
     $tambahan = $layanan->perpanjangan->sum('tambahan_hk');
     $sisaPerpanjangan = max(0, \App\Models\Perpanjangan::BATAS_HK - $tambahan);
@@ -29,9 +29,12 @@
             <p class="mt-1 text-xs text-slate-500">Diterima {{ $layanan->diterima_pada->format('d-m-Y, H:i') }} melalui {{ $layanan->kanal->nama }} · dicatat oleh {{ $layanan->pencatat->nama }}</p>
         </div>
     </div>
-    @can('tangani-layanan', $layanan)
-        @if ($bisaPerpanjang)<a href="#perpanjang" class="btn-garis">Catat Perpanjangan</a>@endif
-    @endcan
+    <div class="flex flex-wrap gap-2">
+        <a href="{{ route('layanan.ringkasan', $layanan) }}" target="_blank" rel="noopener" class="btn-garis">Ringkasan</a>
+        @can('tangani-layanan', $layanan)
+            @if ($bisaPerpanjang)<a href="#perpanjang" class="btn-garis">Catat Perpanjangan</a>@endif
+        @endcan
+    </div>
 </div>
 
 <ol class="kartu mt-5 flex items-center gap-3 overflow-x-auto px-5 py-4">
@@ -131,10 +134,13 @@
                     @csrf
                     <h2 class="text-sm font-semibold text-slate-900">Catat Perpanjangan</h2>
                     <label for="tambahan_hk" class="label mt-4">Tambahan hari kerja *</label>
-                    <input id="tambahan_hk" type="number" name="tambahan_hk" min="1" max="{{ $sisaPerpanjangan }}" required class="input" aria-describedby="sisa-perpanjangan">
+                    @php $galatP = $errors->perpanjangan; @endphp {{-- old() hanya dipakai bila form ini yang gagal: form Alihkan juga mengirim "alasan" --}}
+                    <input id="tambahan_hk" type="number" name="tambahan_hk" value="{{ $galatP->any() ? old('tambahan_hk') : '' }}" min="1" max="{{ $sisaPerpanjangan }}" required class="input" aria-describedby="sisa-perpanjangan{{ $galatP->has('tambahan_hk') ? ' galat-tambahan_hk' : '' }}" @if ($galatP->has('tambahan_hk')) aria-invalid="true" @endif>
+                    <x-galat untuk="tambahan_hk" bag="perpanjangan" />
                     <p id="sisa-perpanjangan" class="mt-1.5 text-[11px] text-slate-500">Sisa jatah perpanjangan: {{ $sisaPerpanjangan }} hari kerja (maks. {{ \App\Models\Perpanjangan::BATAS_HK }}, POJK 22/2023)</p>
                     <label for="alasan-p" class="label mt-3">Alasan *</label>
-                    <textarea id="alasan-p" name="alasan" rows="2" required class="input"></textarea>
+                    <textarea id="alasan-p" name="alasan" rows="2" required class="input" @if ($galatP->has('alasan')) aria-invalid="true" aria-describedby="galat-alasan-p" @endif>{{ $galatP->any() ? old('alasan') : '' }}</textarea>
+                    <x-galat untuk="alasan" id="alasan-p" bag="perpanjangan" />
                     <button class="btn-garis mt-4">Simpan Perpanjangan</button>
                 </form>
                 @endif

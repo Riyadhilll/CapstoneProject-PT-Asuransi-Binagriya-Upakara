@@ -37,4 +37,5 @@
     @if (request()->hasAny(['q', 'dari', 'sampai', 'kategori', 'jenis', 'kanal', 'divisi']))
         <a href="{{ url()->current() }}{{ collect($tetap ?? [])->filter(fn ($k) => request($k))->isNotEmpty() ? '?'.http_build_query(request()->only($tetap)) : '' }}" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Hapus filter</a>
     @endif
+    @isset($ekspor)<a href="{{ $ekspor }}" class="btn-garis px-3 py-2 text-xs">Ekspor Excel</a>@endisset
 </form>

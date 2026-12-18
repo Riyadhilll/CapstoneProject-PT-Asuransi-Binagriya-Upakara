@@ -18,6 +18,10 @@ return [
     'required' => ':Attribute wajib diisi.',
     'string' => ':Attribute harus berupa teks.',
 
+    'custom' => [
+        'telepon' => ['regex' => 'Nomor telepon harus 8 sampai 13 digit angka setelah +62 dan tidak diawali 0, misalnya 81234567890.'],
+    ],
+
     'attributes' => [
         'nama' => 'nama konsumen',
         'telepon' => 'nomor telepon',

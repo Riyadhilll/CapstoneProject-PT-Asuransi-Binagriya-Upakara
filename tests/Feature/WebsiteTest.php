@@ -22,7 +22,7 @@ class WebsiteTest extends TestCase
     {
         $pic = $this->akun('pic.klm1');
         $this->actingAs($this->akun('petugas1'))->post('/layanan', [
-            'nama' => 'Dummy', 'email' => 'd@contoh.id', 'telepon' => '0800',
+            'nama' => 'Dummy', 'email' => 'd@contoh.id', 'telepon' => '081234567890',
             'kanal_id' => 1, 'kategori_id' => 1, 'jenis' => 'pengaduan', 'bentuk' => 'lisan',
             'uraian' => 'uji web', 'diterima_pada' => now()->subHour()->format('Y-m-d\TH:i'),
             'divisi_tujuan_id' => $pic->divisi_id, 'pic_id' => $pic->id,
@@ -63,7 +63,7 @@ class WebsiteTest extends TestCase
     public function test_pic_salah_divisi_ditolak_database(): void
     {
         $this->actingAs($this->akun('petugas1'))->post('/layanan', [
-            'nama' => 'Dummy', 'email' => 'd@contoh.id', 'telepon' => '0800',
+            'nama' => 'Dummy', 'email' => 'd@contoh.id', 'telepon' => '081234567890',
             'kanal_id' => 1, 'kategori_id' => 1, 'jenis' => 'pengaduan', 'bentuk' => 'lisan',
             'uraian' => 'x', 'diterima_pada' => now()->subHour()->format('Y-m-d\TH:i'),
             'divisi_tujuan_id' => $this->akun('pic.pms1')->divisi_id, 'pic_id' => $this->akun('pic.klm1')->id,

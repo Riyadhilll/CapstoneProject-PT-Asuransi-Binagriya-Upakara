@@ -28,7 +28,7 @@ class FiturLanjutanTest extends TestCase
         $pic = $this->akun('pic.klm1');
 
         return [
-            'nama' => 'Dummy', 'email' => 'd@contoh.id', 'telepon' => '0800', 'kanal_id' => 1, 'kategori_id' => 1,
+            'nama' => 'Dummy', 'email' => 'd@contoh.id', 'telepon' => '081234567890', 'kanal_id' => 1, 'kategori_id' => 1,
             'jenis' => 'pengaduan', 'bentuk' => 'lisan', 'uraian' => 'uji', 'diterima_pada' => now()->format('Y-m-d\TH:i'),
             'divisi_tujuan_id' => $pic->divisi_id, 'pic_id' => $pic->id, ...$ubah,
         ];
@@ -112,7 +112,7 @@ class FiturLanjutanTest extends TestCase
         $l = $this->catatLewatWeb();
         $this->actingAs($this->akun('pic.klm1'));
 
-        $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 11, 'alasan' => 'x'])->assertSessionHasErrors('tambahan_hk');
+        $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 11, 'alasan' => 'x'])->assertSessionHasErrorsIn('perpanjangan', 'tambahan_hk');
         $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 7, 'alasan' => 'menunggu survei'])->assertSessionHasNoErrors();
         $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 4, 'alasan' => 'x'])
             ->assertSessionHasErrors(['db' => 'Total perpanjangan melebihi 10 hari kerja (POJK 22/2023)']);
@@ -197,8 +197,10 @@ class FiturLanjutanTest extends TestCase
         $this->post('/login', ['username' => 'petugas1', 'password' => 'sandiBaru123'])->assertRedirect('/');
         $this->post('/logout');
 
+        // Seeder tidak lagi memuat kanal Surveyor, jadi Admin membuatnya dulu sebelum dinonaktifkan.
+        $this->actingAs($admin)->post('/pengaturan/referensi/kanal', ['kode' => 'SVY', 'nama' => 'Surveyor'])->assertSessionHasNoErrors();
         $surveyor = DB::table('kanal')->where('kode', 'SVY')->first();
-        $this->actingAs($admin)->put("/pengaturan/referensi/kanal/{$surveyor->id}", ['kode' => 'SVY', 'nama' => 'Surveyor'])->assertSessionHasNoErrors();
+        $this->put("/pengaturan/referensi/kanal/{$surveyor->id}", ['kode' => 'SVY', 'nama' => 'Surveyor'])->assertSessionHasNoErrors();
         $this->assertFalse((bool) DB::table('kanal')->where('id', $surveyor->id)->value('aktif'));
         $this->assertSame(0, (int) DB::table('mart_dim_kanal')->where('kanal_id', $surveyor->id)->value('aktif'));
         $this->actingAs($this->akun('petugas1'))->get('/layanan/baru')->assertOk()->assertDontSee('Surveyor');

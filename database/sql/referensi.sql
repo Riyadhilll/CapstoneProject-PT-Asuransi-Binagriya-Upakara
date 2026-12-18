@@ -12,7 +12,7 @@ insert into divisi (kode, nama) values
 
 insert into kanal (kode, nama) values
   ('TEL', 'Telepon'), ('EML', 'Email'), ('WA', 'WhatsApp'),
-  ('KJG', 'Kunjungan langsung'), ('SVY', 'Surveyor');
+  ('KJG', 'Kunjungan langsung');
 
 insert into kategori (kode, nama, divisi_usulan_id) values
   ('KLM', 'Klaim',            (select id from divisi where kode = 'KLM')),

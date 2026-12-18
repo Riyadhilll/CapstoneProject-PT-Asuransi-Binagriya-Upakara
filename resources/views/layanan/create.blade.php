@@ -19,9 +19,16 @@
         <section class="kartu p-5">
             <h2 class="text-sm font-semibold text-slate-900">Data Konsumen</h2>
             <div class="mt-4 grid gap-4 md:grid-cols-3">
-                <div><label for="nama" class="label">Nama Konsumen *</label><input id="nama" name="nama" value="{{ old('nama') }}" required maxlength="150" class="input"></div>
-                <div><label for="email" class="label">Alamat Email *</label><input id="email" type="email" name="email" value="{{ old('email') }}" required maxlength="150" class="input"></div>
-                <div><label for="telepon" class="label">Nomor Telepon *</label><input id="telepon" type="tel" name="telepon" value="{{ old('telepon') }}" required maxlength="20" class="input"></div>
+                <div><label for="nama" class="label">Nama Konsumen *</label><input id="nama" name="nama" value="{{ old('nama') }}" required maxlength="150" class="input" @error('nama') aria-invalid="true" aria-describedby="galat-nama" @enderror><x-galat untuk="nama" /></div>
+                <div><label for="email" class="label">Alamat Email *</label><input id="email" type="email" name="email" value="{{ old('email') }}" required maxlength="150" class="input" @error('email') aria-invalid="true" aria-describedby="galat-email" @enderror><x-galat untuk="email" /></div>
+                <div>
+                    <label for="telepon" class="label">Nomor Telepon *</label>
+                    <div class="relative">
+                        <span id="awalan-telepon" class="pointer-events-none absolute inset-y-0 left-0 flex items-center border-r border-slate-200 px-3 text-sm font-medium text-slate-600">+62</span>
+                        <input id="telepon" type="tel" inputmode="tel" placeholder="812xxxxxxxx" pattern="[0-9 +\-]{8,20}" title="Hanya angka, spasi, atau tanda hubung" name="telepon" value="{{ old('telepon') }}" required maxlength="20" autocomplete="tel-national" class="input pl-14" aria-describedby="awalan-telepon{{ $errors->has('telepon') ? ' galat-telepon' : '' }}" @error('telepon') aria-invalid="true" @enderror>
+                    </div>
+                    <x-galat untuk="telepon" />
+                </div>
             </div>
             <p class="mt-3 text-[11px] text-slate-500">Data pribadi dibatasi pada nama, email, dan nomor telepon (UU No. 27 Tahun 2022)</p>
         </section>
@@ -36,6 +43,7 @@
                             <label class="segmen"><input type="radio" name="kanal_id" value="{{ $k->id }}" class="sr-only" required @checked(old('kanal_id') == $k->id)>{{ $k->nama === 'Kunjungan langsung' ? 'Kunjungan' : $k->nama }}</label>
                         @endforeach
                     </div>
+                    <x-galat untuk="kanal_id" />
                 </fieldset>
                 <fieldset>
                     <legend class="label">Jenis Layanan *</legend>
@@ -44,12 +52,14 @@
                             <label class="segmen"><input type="radio" name="jenis" value="{{ $v }}" class="sr-only" required @checked(old('jenis', 'pertanyaan') === $v)>{{ $n }}</label>
                         @endforeach
                     </div>
+                    <x-galat untuk="jenis" />
                 </fieldset>
                 <div>
                     <label for="kategori" class="label">Kategori *</label>
-                    <select id="kategori" name="kategori_id" required class="input"><option value="">Pilih kategori</option>
+                    <select id="kategori" name="kategori_id" required class="input" @error('kategori_id') aria-invalid="true" aria-describedby="galat-kategori_id" @enderror><option value="">Pilih kategori</option>
                         @foreach ($kategoriList as $k)<option value="{{ $k->id }}" data-divisi="{{ $k->divisi_usulan_id }}" @selected(old('kategori_id') == $k->id)>{{ $k->nama }}</option>@endforeach
                     </select>
+                    <x-galat untuk="kategori_id" />
                 </div>
                 <fieldset>
                     <legend class="label">Bentuk Penyampaian *</legend>
@@ -58,19 +68,23 @@
                             <label class="segmen"><input type="radio" name="bentuk" value="{{ $v }}" class="sr-only" required @checked(old('bentuk', 'lisan') === $v)>{{ $n }}</label>
                         @endforeach
                     </div>
+                    <x-galat untuk="bentuk" />
                 </fieldset>
                 <div>
                     <label for="diterima" class="label">Tanggal &amp; Waktu Diterima *</label>
-                    <input id="diterima" type="datetime-local" name="diterima_pada" value="{{ old('diterima_pada', now()->format('Y-m-d\TH:i')) }}" min="2020-01-01T00:00" max="{{ now()->format('Y-m-d\TH:i') }}" required class="input">
+                    <input id="diterima" type="datetime-local" name="diterima_pada" value="{{ old('diterima_pada', now()->format('Y-m-d\TH:i')) }}" min="2020-01-01T00:00" max="{{ now()->format('Y-m-d\TH:i') }}" required class="input" @error('diterima_pada') aria-invalid="true" aria-describedby="galat-diterima_pada" @enderror>
+                    <x-galat untuk="diterima_pada" />
                 </div>
                 <div id="kotak-dokumen">
                     <label for="dokumen" class="label">Tanggal Dokumen Lengkap (tertulis)</label>
-                    <input id="dokumen" type="date" name="tgl_dokumen_lengkap" value="{{ old('tgl_dokumen_lengkap') }}" max="{{ today()->toDateString() }}" class="input">
+                    <input id="dokumen" type="date" name="tgl_dokumen_lengkap" value="{{ old('tgl_dokumen_lengkap') }}" max="{{ today()->toDateString() }}" class="input" @error('tgl_dokumen_lengkap') aria-invalid="true" aria-describedby="galat-tgl_dokumen_lengkap" @enderror>
+                    <x-galat untuk="tgl_dokumen_lengkap" />
                     <p class="mt-1 text-[11px] text-slate-500">Kosongkan bila belum lengkap; tenggat belum berjalan.</p>
                 </div>
                 <div class="md:col-span-2">
                     <label for="uraian" class="label">Uraian Layanan atau Pengaduan *</label>
-                    <textarea id="uraian" name="uraian" rows="3" required class="input">{{ old('uraian') }}</textarea>
+                    <textarea id="uraian" name="uraian" rows="3" required class="input" @error('uraian') aria-invalid="true" aria-describedby="galat-uraian" @enderror>{{ old('uraian') }}</textarea>
+                    <x-galat untuk="uraian" />
                 </div>
             </div>
         </section>
@@ -85,21 +99,24 @@
             <div id="kotak-teruskan" class="mt-4 grid gap-4 md:grid-cols-2">
                 <div>
                     <label for="divisi" class="label">Divisi Tujuan *</label>
-                    <select id="divisi" name="divisi_tujuan_id" data-pic="pic" class="input"><option value="">Pilih divisi</option>
+                    <select id="divisi" name="divisi_tujuan_id" data-pic="pic" class="input" @error('divisi_tujuan_id') aria-invalid="true" aria-describedby="galat-divisi_tujuan_id" @enderror><option value="">Pilih divisi</option>
                         @foreach ($divisiList as $d)<option value="{{ $d->id }}" @selected(old('divisi_tujuan_id') == $d->id)>{{ $d->nama }}</option>@endforeach
                     </select>
+                    <x-galat untuk="divisi_tujuan_id" />
                 </div>
                 <div>
                     <label for="pic" class="label">PIC Penanggung Jawab *</label>
-                    <select id="pic" name="pic_id" class="input"><option value="">Pilih PIC</option>
+                    <select id="pic" name="pic_id" class="input" @error('pic_id') aria-invalid="true" aria-describedby="galat-pic_id" @enderror><option value="">Pilih PIC</option>
                         @foreach ($picList as $p)<option value="{{ $p->id }}" data-divisi="{{ $p->divisi_id }}" data-nama="{{ $p->nama }}" @selected(old('pic_id') == $p->id)>{{ $p->nama }} · {{ $tugasAktif[$p->id] ?? 0 }} tugas aktif</option>@endforeach
                     </select>
+                    <x-galat untuk="pic_id" />
                 </div>
             </div>
             <div id="kotak-langsung" class="mt-4 space-y-4">
                 <div>
                     <label for="hasil" class="label">Jawaban yang disampaikan *</label>
-                    <textarea id="hasil" name="hasil" rows="3" class="input">{{ old('hasil') }}</textarea>
+                    <textarea id="hasil" name="hasil" rows="3" class="input" @error('hasil') aria-invalid="true" aria-describedby="galat-hasil" @enderror>{{ old('hasil') }}</textarea>
+                    <x-galat untuk="hasil" />
                 </div>
                 <fieldset>
                     <legend class="label">Metode penyampaian *</legend>
@@ -108,6 +125,7 @@
                             <label class="segmen"><input type="radio" name="metode_penyampaian" value="{{ $v }}" class="sr-only" @checked(old('metode_penyampaian') === $v)>{{ $n }}</label>
                         @endforeach
                     </div>
+                    <x-galat untuk="metode_penyampaian" />
                 </fieldset>
             </div>
         </section>
