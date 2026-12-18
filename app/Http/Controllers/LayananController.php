@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Peran;
+use App\Mail\PembaruanLayanan;
 use App\Models\Divisi;
 use App\Models\Kanal;
 use App\Models\Kategori;
@@ -18,11 +19,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Writer\XLSX\Writer;
+use Throwable;
+
+use function Illuminate\Support\defer;
 
 class LayananController extends Controller
 {
@@ -168,6 +174,7 @@ class LayananController extends Controller
 
             return $layanan->refresh();
         });
+        $this->kabariNasabah($layanan, $layanan->selesai_saat_diterima ? 'dijawab' : 'diterima');
 
         return redirect()->route('layanan.show', $layanan)->with('pesan', "Layanan {$layanan->nomor} tersimpan.");
     }
@@ -215,6 +222,7 @@ class LayananController extends Controller
             $layanan->update(Arr::except($v, 'catatan'));
             Audit::etl($layanan->id);
         }, $v['catatan'] ?? null);
+        $this->kabariNasabah($layanan, $v['status_kode'] === 'SELESAI' ? 'selesai' : 'diproses');
 
         return back()->with('pesan', $v['status_kode'] === 'SELESAI' ? 'Penyelesaian layanan tersimpan.' : 'Status diperbarui.');
     }
@@ -242,12 +250,37 @@ class LayananController extends Controller
         // Bag terpisah: form Alihkan di halaman yang sama juga punya kolom "alasan".
         $v = $request->validateWithBag('perpanjangan', ['tambahan_hk' => 'required|integer|min:1|max:'.Perpanjangan::BATAS_HK, 'alasan' => 'required|string|max:1000']);
 
-        Audit::run(function () use ($layanan, $v) {
-            Perpanjangan::create([...$v, 'layanan_id' => $layanan->id, 'oleh' => auth()->id()]);
+        $perpanjangan = Audit::run(function () use ($layanan, $v) {
+            $perpanjangan = Perpanjangan::create([...$v, 'layanan_id' => $layanan->id, 'oleh' => auth()->id()]);
             Audit::etl($layanan->id);
+
+            return $perpanjangan;
         });
+        $this->kabariNasabah($layanan, 'diperpanjang', $perpanjangan->refresh());
 
         return back()->with('pesan', "Tenggat diperpanjang {$v['tambahan_hk']} hari kerja.");
+    }
+
+    /**
+     * Email tahap layanan ke nasabah, dikirim setelah respons agar tidak memperlambat penyimpanan.
+     * Gagal kirim hanya dicatat di log; data layanan sudah tersimpan. Pengalihan PIC sengaja tidak dikabarkan (urusan internal).
+     */
+    private function kabariNasabah(Layanan $layanan, string $peristiwa, ?Perpanjangan $perpanjangan = null): void
+    {
+        $layanan = $layanan->fresh(['konsumen', 'status']);
+        $email = $layanan->konsumen->email;
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return;
+        }
+
+        $surat = new PembaruanLayanan($layanan, $peristiwa, now(), $perpanjangan);
+        defer(function () use ($email, $surat) {
+            try {
+                Mail::to($email)->send($surat);
+            } catch (Throwable $e) {
+                Log::error('Email pemberitahuan nasabah gagal dikirim', ['nomor' => $surat->layanan->nomor, 'peristiwa' => $surat->peristiwa, 'pesan' => $e->getMessage()]);
+            }
+        });
     }
 
     /** Dasar Daftar Layanan: PIC hanya melihat layanan yang ditugaskan kepadanya. */

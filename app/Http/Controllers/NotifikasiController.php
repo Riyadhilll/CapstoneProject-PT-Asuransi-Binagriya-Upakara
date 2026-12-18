@@ -43,13 +43,18 @@ class NotifikasiController extends Controller
 
     public function baca(Request $request, RiwayatLayanan $riwayat)
     {
-        $riwayat->loadMissing('layanan');
-        Gate::authorize('lihat-layanan', $riwayat->layanan);
+        $user = $request->user();
+        abort_unless(RiwayatLayanan::query()->untukPengguna($user)->whereKey($riwayat->id)->exists(), 403);
 
         NotifikasiDibaca::firstOrCreate(
-            ['pengguna_id' => $request->user()->id, 'riwayat_layanan_id' => $riwayat->id],
+            ['pengguna_id' => $user->id, 'riwayat_layanan_id' => $riwayat->id],
             ['dibaca_pada' => now()],
         );
+
+        // PIC lama tetap menyimpan notifikasi penugasannya, tetapi detail layanan sudah bukan haknya.
+        if (Gate::denies('lihat-layanan', $riwayat->layanan)) {
+            return redirect()->route('notifikasi.index')->with('pesan', "Layanan {$riwayat->layanan->nomor} sudah dialihkan ke PIC lain.");
+        }
 
         return redirect()->route('layanan.show', $riwayat->layanan_id);
     }

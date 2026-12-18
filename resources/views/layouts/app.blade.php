@@ -21,7 +21,7 @@
             ['layanan.create', 'Catat Pertanyaan atau Pengaduan', $peran === 'petugas', ['layanan.create']],
             ['tugas', 'Tugas Saya', $peran === 'pic', ['tugas']],
             ['layanan.index', 'Daftar Layanan', true, ['layanan.index', 'layanan.show']],
-            ['notifikasi.index', 'Notifikasi', true, ['notifikasi.*']],
+            ['notifikasi.index', 'Notifikasi', in_array($peran, ['petugas', 'pic']), ['notifikasi.*']],
         ], fn ($m) => $m[2]),
         'Pengaturan' => $peran === 'admin' ? [['akun.index', 'Kelola Akun', true, ['akun.*']], ['referensi.index', 'Data Referensi', true, ['referensi.*']], ['etl', 'Log ETL', true, ['etl']]] : [],
     ]);
@@ -58,6 +58,7 @@
     <header class="flex flex-wrap print:hidden items-center gap-x-6 gap-y-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-7">
         <p class="text-xs text-slate-500">@yield('remah', $judul ?? '')</p>
         <div class="ml-auto flex items-center gap-3">
+            @isset($notifikasiTerbaru)
             <div class="relative" data-notif-wrap>
                 <button type="button" id="tombol-notif" aria-expanded="false" aria-controls="panel-notif" aria-label="Notifikasi" class="relative grid size-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900">
                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
@@ -68,7 +69,7 @@
                 <div id="panel-notif" hidden class="absolute right-0 z-30 mt-2 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg sm:w-96">
                     <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
                         <div>
-                            <p class="text-xs font-semibold text-slate-900">Notifikasi Nasabah</p>
+                            <p class="text-xs font-semibold text-slate-900">Notifikasi</p>
                             <p class="text-[11px] text-slate-500">{{ $jumlahNotifikasiBelumDibaca ?? 0 }} belum dibaca</p>
                         </div>
                         @if (($jumlahNotifikasiBelumDibaca ?? 0) > 0)
@@ -83,16 +84,17 @@
                                     <p class="font-semibold text-slate-900">{{ $n->layanan?->konsumen?->nama ?? 'Nasabah' }} <span class="font-normal text-slate-500">· {{ $n->layanan?->nomor }}</span></p>
                                     @unless ($sudah)<span class="mt-1 size-2 shrink-0 rounded-full bg-primer" aria-label="Belum dibaca"></span>@endunless
                                 </div>
-                                <p class="mt-0.5 text-slate-700">{{ $n->ringkasan($notifNamaStatus ?? [], $notifNamaPengguna ?? [], $notifNamaDivisi ?? []) }}</p>
+                                <p class="mt-0.5 text-slate-700">{{ $n->kalimatNotifikasi($u, $notifNamaStatus ?? [], $notifNamaPengguna ?? [], $notifNamaDivisi ?? []) }}</p>
                                 <p class="mt-1 text-[11px] text-slate-500">{{ $n->pengguna?->nama ?? 'Sistem' }} · {{ $n->pada->format('d-m-Y H:i') }}</p>
                             </a>
                         @empty
-                            <p class="px-4 py-6 text-center text-xs text-slate-500">Belum ada pembaruan riwayat nasabah.</p>
+                            <p class="px-4 py-6 text-center text-xs text-slate-500">Belum ada notifikasi.</p>
                         @endforelse
                     </div>
                     <a href="{{ route('notifikasi.index') }}" class="block border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-center text-xs font-semibold text-primer hover:bg-slate-100">Lihat semua notifikasi</a>
                 </div>
             </div>
+            @endisset
             <span class="grid size-9 place-items-center rounded-full bg-primer-muda text-xs font-bold text-primer" aria-hidden="true">{{ $inisial }}</span>
             <div class="leading-tight">
                 <p class="text-xs font-semibold text-slate-900">{{ $u->nama }}</p>

@@ -32,12 +32,22 @@ class RiwayatLayanan extends Model
         return $this->hasMany(NotifikasiDibaca::class, 'riwayat_layanan_id');
     }
 
+    /**
+     * Notifikasi = riwayat dari orang lain yang relevan bagi pengguna:
+     * petugas untuk layanan yang ia catat (status, perpanjangan, pengalihan),
+     * PIC untuk penugasan kepadanya (menurut pic_baru di riwayat, bukan PIC layanan saat ini).
+     * Pimpinan dan Admin memantau lewat dashboard, jadi tidak menerima notifikasi.
+     */
     public function scopeUntukPengguna(Builder $query, Pengguna $pengguna): Builder
     {
-        return $query->when(
-            $pengguna->peran === Peran::Pic,
-            fn (Builder $q) => $q->whereHas('layanan', fn (Builder $l) => $l->where('pic_id', $pengguna->id))
-        );
+        $query->where(fn (Builder $q) => $q->whereNull('oleh')->orWhere('oleh', '!=', $pengguna->id));
+
+        return match ($pengguna->peran) {
+            Peran::Petugas => $query->whereIn('jenis', ['status', 'perpanjangan', 'penugasan'])
+                ->whereHas('layanan', fn (Builder $l) => $l->where('dicatat_oleh', $pengguna->id)),
+            Peran::Pic => $query->whereIn('jenis', ['dibuat', 'penugasan'])->where('pic_baru', $pengguna->id),
+            default => $query->whereRaw('1 = 0'),
+        };
     }
 
     public function scopeBelumDibaca(Builder $query, Pengguna $pengguna): Builder
@@ -46,6 +56,16 @@ class RiwayatLayanan extends Model
             'dibacaOleh',
             fn (Builder $q) => $q->where('pengguna_id', $pengguna->id)
         );
+    }
+
+    /** Kalimat di lonceng dan halaman Notifikasi. Riwayat di detail dan ringkasan tetap memakai ringkasan(). */
+    public function kalimatNotifikasi(Pengguna $penerima, array $namaStatus = [], array $namaPengguna = [], array $namaDivisi = []): string
+    {
+        return match (true) {
+            $penerima->peran === Peran::Pic && $this->jenis === 'dibuat' => 'Layanan baru ditugaskan kepada Anda',
+            $penerima->peran === Peran::Pic && $this->jenis === 'penugasan' => 'Layanan dialihkan kepada Anda',
+            default => $this->ringkasan($namaStatus, $namaPengguna, $namaDivisi),
+        };
     }
 
     public function ringkasan(array $namaStatus = [], array $namaPengguna = [], array $namaDivisi = []): string
