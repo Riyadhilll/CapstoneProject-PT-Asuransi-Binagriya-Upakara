@@ -36,7 +36,7 @@
         <section class="kartu p-5">
             <h2 class="text-sm font-semibold text-slate-900">Informasi Layanan</h2>
             <div class="mt-4 grid gap-x-4 gap-y-5 md:grid-cols-2">
-                <fieldset>
+                <fieldset class="md:col-span-2">
                     <legend class="label">Kanal Penerimaan *</legend>
                     <div class="segmen-grup">
                         @foreach ($kanalList as $k)

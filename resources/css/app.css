@@ -41,6 +41,6 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator {
     .td { @apply px-3 py-3 first:pl-5 text-[13px] whitespace-nowrap text-slate-700; }
     .tautan { @apply font-semibold text-primer hover:underline; }
     .pil-abu { @apply inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600; }
-    .segmen-grup { @apply flex flex-wrap gap-2 sm:flex-nowrap sm:gap-0; }
+    .segmen-grup { @apply flex flex-wrap gap-2 sm:gap-0; }
     .segmen { @apply flex flex-1 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-2 py-2.5 text-center text-[13px] whitespace-nowrap text-slate-700 sm:rounded-none sm:first:rounded-l-lg sm:last:rounded-r-lg sm:not-first:-ml-px has-checked:z-10 has-checked:border-primer has-checked:bg-primer-muda/60 has-checked:font-semibold has-checked:text-primer has-focus-visible:ring-2 has-focus-visible:ring-primer/30; }
 }
