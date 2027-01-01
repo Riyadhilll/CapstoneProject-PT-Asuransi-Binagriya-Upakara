@@ -87,4 +87,14 @@ class WebsiteTest extends TestCase
         $this->post("/layanan/{$layanan->id}/status", ['status_kode' => 'SELESAI', 'hasil' => 'x', 'metode_penyampaian' => 'email'])->assertForbidden();
         $this->actingAs($this->akun('admin'))->get('/etl')->assertOk();
     }
+
+    public function test_url_dan_aset_memakai_https_di_belakang_tunnel(): void
+    {
+        $tunnel = ['X-Forwarded-Proto' => 'https', 'X-Forwarded-For' => '203.0.113.7'];
+
+        $this->get('http://uji.trycloudflare.com/login', $tunnel)->assertOk()
+            ->assertSee('https://uji.trycloudflare.com/img/logo-binagriya.png')
+            ->assertDontSee('http://uji.trycloudflare.com');
+        $this->get('http://uji.trycloudflare.com/', $tunnel)->assertRedirect('https://uji.trycloudflare.com/login');
+    }
 }
