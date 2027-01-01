@@ -78,7 +78,7 @@ class DemoSeeder extends Seeder
         }
 
         // Skenario tetap: kasus yang perlu terlihat saat demo pasti ada, apa pun hasil acakan di atas.
-        $skenario = function (string $judul, string $username, $diterima) use ($catat, $kategori) {
+        $skenario = function (string $judul, string $username, $diterima, array $ubah = []) use ($catat, $kategori) {
             $pic = Pengguna::where('username', $username)->firstOrFail();
             $layanan = $catat("Konsumen Skenario {$judul}", [
                 'kategori_id' => $kategori->firstWhere('divisi_usulan_id', $pic->divisi_id)->id,
@@ -88,6 +88,7 @@ class DemoSeeder extends Seeder
                 'diterima_pada' => $diterima,
                 'divisi_tujuan_id' => $pic->divisi_id,
                 'pic_id' => $pic->id,
+                ...$ubah,
             ]);
             Auth::setUser($pic);
             Audit::run(fn () => $layanan->update(['status_kode' => 'PROSES']), 'Mulai ditangani');
@@ -104,7 +105,8 @@ class DemoSeeder extends Seeder
 
         $skenario('Melewati Tenggat', 'pic.pms1', today()->subDays(21)->setTime(9, 0));
 
-        $diperpanjang = $skenario('Perpanjangan Tenggat', 'pic.klm2', today()->subDays(3)->setTime(10, 0));
+        // Hanya layanan tertulis yang boleh diperpanjang.
+        $diperpanjang = $skenario('Perpanjangan Tenggat', 'pic.klm2', today()->subDays(3)->setTime(10, 0), ['bentuk' => 'tertulis', 'tgl_dokumen_lengkap' => today()->subDays(3)->toDateString()]);
         Audit::run(fn () => Perpanjangan::create([
             'layanan_id' => $diperpanjang->id,
             'tambahan_hk' => 3,

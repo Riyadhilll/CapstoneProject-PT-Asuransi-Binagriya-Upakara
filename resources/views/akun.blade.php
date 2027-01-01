@@ -68,7 +68,10 @@
         @endif
     </div>
 
-    <form id="form-akun" method="post" action="{{ $baru ? route('akun.store') : route('akun.update', $ubah) }}" class="kartu scroll-mt-6 border-primer/60 shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-primer)_25%,transparent)]">
+    <form id="form-akun" method="post" action="{{ $baru ? route('akun.store') : route('akun.update', $ubah) }}"
+        data-konfirmasi="{{ $baru ? 'Tambah akun {nama}?' : 'Simpan perubahan akun {nama}?' }}" data-tombol="{{ $baru ? 'Ya, Tambah' : 'Ya, Simpan' }}"
+        @if ($ubah?->aktif) data-nonaktif-konfirmasi="Nonaktifkan akun {nama}?" data-nonaktif-isi="Pengguna tidak dapat login sampai akunnya diaktifkan kembali." @endif
+        class="kartu scroll-mt-6 border-primer/60 shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-primer)_25%,transparent)]">
         @csrf
         @unless ($baru) @method('PUT') @endunless
         <div class="border-b border-slate-200 px-5 py-4">
@@ -89,7 +92,7 @@
                 <div>
                     <label for="divisi" class="label">Divisi <span id="wajib-divisi">*</span></label>
                     <select id="divisi" name="divisi_id" class="input"><option value="">Tanpa divisi</option>
-                        @foreach ($divisiList as $d)<option value="{{ $d->id }}" @selected((string) $nilai('divisi_id') === (string) $d->id)>{{ $d->nama }}</option>@endforeach
+                        @foreach ($divisiList as $d)<option value="{{ $d->id }}" @selected($nilai('divisi_id') == $d->id)>{{ $d->nama }}</option>@endforeach
                     </select>
                 </div>
             </div>
@@ -129,6 +132,11 @@
     const aturDivisi = () => { const pic = peran.value === 'pic'; divisiAkun.required = pic; document.getElementById('wajib-divisi').hidden = !pic; };
     peran.addEventListener('change', aturDivisi);
     aturDivisi();
+    @if ($baru)
+    document.getElementById('form-akun').addEventListener('submit', (e) => {
+        e.target.dataset.isi = 'Peran {peran}' + (divisiAkun.value ? ', {divisi_id}' : '') + '. Pengguna dapat langsung login dengan password yang diisikan.';
+    });
+    @endif
 </script>
 @endpush
 @endsection

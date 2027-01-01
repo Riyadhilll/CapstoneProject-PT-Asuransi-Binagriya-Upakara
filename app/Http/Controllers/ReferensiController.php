@@ -112,7 +112,7 @@ class ReferensiController extends Controller
             default => [
                 'kode' => ['required', 'string', 'max:10', 'alpha_dash:ascii', $unik('kode')],
                 'nama' => ['required', 'string', 'max:100', $unik('nama')],
-                ...($jenis === 'kategori' ? ['divisi_usulan_id' => 'required|exists:divisi,id'] : []),
+                ...($jenis === 'kategori' ? ['divisi_usulan_id' => 'required|integer|exists:divisi,id'] : []),
             ],
         };
     }

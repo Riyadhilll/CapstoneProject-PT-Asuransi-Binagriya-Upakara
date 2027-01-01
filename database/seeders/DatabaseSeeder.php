@@ -19,6 +19,8 @@ class DatabaseSeeder extends Seeder
             ['PIC Klaim Satu', 'pic.klm1', 'pic',      'KLM'],
             ['PIC Klaim Dua',  'pic.klm2', 'pic',      'KLM'],
             ['PIC Pemasaran',  'pic.pms1', 'pic',      'PMS'],
+            ['PIC Kantor Cabang', 'pic.cab1', 'pic',  'CAB'],
+            ['PIC Kantor Pemasaran', 'pic.kpm1', 'pic', 'KPM'],
             ['Pimpinan',       'pimpinan', 'pimpinan', null],
         ];
 

@@ -9,6 +9,14 @@
     $bisaTambah = $tab !== 'status';
     $kunci = $ubah?->getKey();
     $nilai = fn ($kolom) => old($kolom, $ubah?->$kolom);
+    $jenis = strtolower($label);
+    $tersedia = $tab === 'divisi' ? 'Divisi muncul di formulir setelah memiliki akun PIC yang aktif.' : 'Data ini langsung tersedia di formulir Catat Pertanyaan atau Pengaduan.';
+    $hitungUlang = 'Tenggat layanan yang masih berjalan akan dihitung ulang.';
+    $tanya = match (true) {
+        (bool) $ubah => "Simpan perubahan {$jenis} \"{nama}\"?",
+        $tab === 'libur' => 'Tambah hari libur {tanggal}?',
+        default => "Tambah {$jenis} \"{nama}\"?",
+    };
     $judulForm = $ubah ? 'Ubah '.$label : ($bisaTambah ? 'Tambah '.$label : null);
 @endphp
 <h1 class="judul text-[22px]">Data Referensi</h1>
@@ -54,7 +62,7 @@
                             <td class="td">
                                 <span class="flex items-center gap-4">
                                     <a href="{{ request()->fullUrlWithQuery(['ubah' => $b->tanggal]) }}" class="tautan">Ubah</a>
-                                    <form method="post" action="{{ route('referensi.libur.hapus', $b->tanggal) }}" onsubmit="return confirm('Hapus hari libur {{ $tgl($b->tanggal) }}? Tenggat layanan aktif akan dihitung ulang.')">
+                                    <form method="post" action="{{ route('referensi.libur.hapus', $b->tanggal) }}" data-konfirmasi="Hapus hari libur {{ $tgl($b->tanggal) }}?" data-isi="{{ $hitungUlang }}" data-tombol="Ya, Hapus" data-bahaya="1">
                                         @csrf @method('DELETE')
                                         <button class="text-[13px] font-semibold text-red-600 hover:underline">Hapus</button>
                                     </form>
@@ -87,11 +95,13 @@
 
     <div class="space-y-4">
         @if ($judulForm)
-        <form method="post" action="{{ $ubah ? route('referensi.update', [$tab, $kunci]) : route('referensi.store', $tab) }}" class="kartu p-5">
+        <form method="post" action="{{ $ubah ? route('referensi.update', [$tab, $kunci]) : route('referensi.store', $tab) }}" class="kartu p-5"
+            data-konfirmasi="{{ $tanya }}" data-isi="{{ $tab === 'libur' ? $hitungUlang : ($ubah ? 'Data mart akan diperbarui otomatis.' : $tersedia) }}" data-tombol="{{ $ubah ? 'Ya, Simpan' : 'Ya, Tambah' }}"
+            @if ($punyaAktif && $ubah?->aktif) data-nonaktif-konfirmasi="{{ "Nonaktifkan {$jenis} \"{nama}\"?" }}" data-nonaktif-isi="Data ini tidak lagi muncul di formulir. Layanan lama yang memakainya tetap tersimpan." @endif>
             @csrf
             @if ($ubah) @method('PUT') @endif
             <h2 class="judul text-[15px]">{{ $judulForm }}</h2>
-            <p class="mt-0.5 text-[11px] text-slate-500">{{ $tab === 'libur' ? 'Dikecualikan dari perhitungan tenggat hari kerja' : 'Langsung tersedia di formulir Catat Pertanyaan atau Pengaduan' }}</p>
+            <p class="mt-0.5 text-[11px] text-slate-500">{{ $tab === 'libur' ? 'Dikecualikan dari perhitungan tenggat hari kerja' : $tersedia }}</p>
             <div class="mt-4 space-y-4">
                 @if ($tab === 'libur')
                     <div><label for="tanggal" class="label">Tanggal *</label><input id="tanggal" type="date" name="tanggal" value="{{ $nilai('tanggal') }}" min="2020-01-01" max="2035-12-31" required class="input"></div>
@@ -111,7 +121,7 @@
                         <div>
                             <label for="divisi-usulan" class="label">Divisi usulan *</label>
                             <select id="divisi-usulan" name="divisi_usulan_id" required class="input"><option value="">Pilih divisi</option>
-                                @foreach ($divisiList as $d)<option value="{{ $d->id }}" @selected((string) $nilai('divisi_usulan_id') === (string) $d->id)>{{ $d->nama }}</option>@endforeach
+                                @foreach ($divisiList as $d)<option value="{{ $d->id }}" @selected($nilai('divisi_usulan_id') == $d->id)>{{ $d->nama }}</option>@endforeach
                             </select>
                             <p class="mt-1.5 text-[11px] text-slate-500">Jadi usulan divisi tujuan saat kategori ini dipilih petugas.</p>
                         </div>

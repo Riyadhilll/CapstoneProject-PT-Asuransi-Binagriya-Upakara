@@ -118,6 +118,7 @@
         @yield('isi')
     </main>
 </div>
+<x-konfirmasi />
 <script>
     document.querySelectorAll('select[data-pic]').forEach((divisi) => {
         const pic = document.getElementById(divisi.dataset.pic);
@@ -136,6 +137,12 @@
     });
     window.addEventListener('pageshow', (e) => {
         if (e.persisted) document.querySelectorAll('[data-terkirim]').forEach((b) => { b.disabled = false; delete b.dataset.terkirim; });
+    });
+    // Semua <dialog>: tombol Batal dan klik di luar kotak menutup tanpa mengirim; Esc sudah bawaan browser.
+    document.addEventListener('click', (e) => {
+        if (e.detail > 1) return; // klik kedua dari klik ganda pada tombol pembuka jatuh di dialog yang baru terbuka
+        const dialog = e.target.closest('dialog');
+        if (dialog && !dialog.querySelector('[data-tutup]').disabled && (e.target === dialog || e.target.closest('[data-tutup]'))) dialog.close();
     });
     const tombolNotif = document.getElementById('tombol-notif');
     const panelNotif = document.getElementById('panel-notif');

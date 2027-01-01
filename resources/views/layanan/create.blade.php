@@ -14,13 +14,18 @@
 </div>
 
 <div class="mt-5 grid items-start gap-4 xl:grid-cols-[1fr_330px]">
-    <form id="form-layanan" method="post" action="{{ route('layanan.store') }}" class="space-y-4">
+    <form id="form-layanan" method="post" action="{{ route('layanan.store') }}" data-konfirmasi="Simpan layanan ini?" data-tombol="Ya, Simpan" class="space-y-4">
         @csrf
         <section class="kartu p-5">
             <h2 class="text-sm font-semibold text-slate-900">Data Konsumen</h2>
             <div class="mt-4 grid gap-4 md:grid-cols-3">
                 <div><label for="nama" class="label">Nama Konsumen *</label><input id="nama" name="nama" value="{{ old('nama') }}" required maxlength="150" class="input" @error('nama') aria-invalid="true" aria-describedby="galat-nama" @enderror><x-galat untuk="nama" /></div>
-                <div><label for="email" class="label">Alamat Email *</label><input id="email" type="email" name="email" value="{{ old('email') }}" required maxlength="150" class="input" @error('email') aria-invalid="true" aria-describedby="galat-email" @enderror><x-galat untuk="email" /></div>
+                <div>
+                    <label for="email" class="label">Email (opsional)</label>
+                    <input id="email" type="email" name="email" value="{{ old('email') }}" maxlength="150" class="input" aria-describedby="ket-email{{ $errors->has('email') ? ' galat-email' : '' }}" @error('email') aria-invalid="true" @enderror>
+                    <x-galat untuk="email" />
+                    <p id="ket-email" class="mt-1 text-[11px] text-slate-500">Kosongkan jika nasabah tidak memiliki email. Tanpa email, nasabah tidak menerima notifikasi perkembangan layanan.</p>
+                </div>
                 <div>
                     <label for="telepon" class="label">Nomor Telepon *</label>
                     <div class="relative">
@@ -36,7 +41,7 @@
         <section class="kartu p-5">
             <h2 class="text-sm font-semibold text-slate-900">Informasi Layanan</h2>
             <div class="mt-4 grid gap-x-4 gap-y-5 md:grid-cols-2">
-                <fieldset>
+                <fieldset class="md:col-span-2">
                     <legend class="label">Kanal Penerimaan *</legend>
                     <div class="segmen-grup">
                         @foreach ($kanalList as $k)
@@ -100,7 +105,7 @@
                 <div>
                     <label for="divisi" class="label">Divisi Tujuan *</label>
                     <select id="divisi" name="divisi_tujuan_id" data-pic="pic" class="input" @error('divisi_tujuan_id') aria-invalid="true" aria-describedby="galat-divisi_tujuan_id" @enderror><option value="">Pilih divisi</option>
-                        @foreach ($divisiList as $d)<option value="{{ $d->id }}" @selected(old('divisi_tujuan_id') == $d->id)>{{ $d->nama }}</option>@endforeach
+                        @foreach ($divisiTujuanList as $d)<option value="{{ $d->id }}" @selected(old('divisi_tujuan_id') == $d->id)>{{ $d->nama }}</option>@endforeach
                     </select>
                     <x-galat untuk="divisi_tujuan_id" />
                 </div>
@@ -158,6 +163,7 @@
     const hk = @json($hariKerja), hariIni = @json(today()->toDateString());
     const form = document.getElementById('form-layanan'), langsung = document.getElementById('langsung');
     const kategori = document.getElementById('kategori'), divisi = document.getElementById('divisi'), pic = document.getElementById('pic');
+    const lewatEmail = form.querySelector('[name="metode_penyampaian"][value="email"]');
     const isi = (id, teks) => { document.getElementById(id).textContent = teks; };
     const fmt = (d) => d ? d.split('-').reverse().join('-') : '–';
     const tambahHk = (mulai, n) => { const i = hk.findIndex((d) => d > mulai); return i < 0 ? null : (hk[i + n - 1] ?? null); };
@@ -166,9 +172,15 @@
     function perbarui() {
         const tertulis = form.bentuk.value === 'tertulis', cepat = langsung.checked, batas = tertulis ? 10 : 5;
         document.getElementById('kotak-dokumen').hidden = !tertulis;
+        form.tgl_dokumen_lengkap.disabled = !tertulis; // tersembunyi saat lisan: isian tidak valid akan menahan simpan tanpa pesan
         form.tgl_dokumen_lengkap.min = form.diterima_pada.value.slice(0, 10);
         document.getElementById('kotak-teruskan').hidden = cepat;
         document.getElementById('kotak-langsung').hidden = !cepat;
+        divisi.required = pic.required = !cepat;
+        [form.hasil, ...form.metode_penyampaian].forEach((k) => { k.required = cepat; });
+        const tanpaEmail = !form.email.value.trim();
+        lewatEmail.disabled = lewatEmail.closest('label').hidden = tanpaEmail;
+        if (tanpaEmail) lewatEmail.checked = false;
 
         const mulai = tertulis ? (form.tgl_dokumen_lengkap.value || null) : (form.diterima_pada.value.slice(0, 10) || null);
         const tenggat = mulai ? tambahHk(mulai, batas) : null;
@@ -187,9 +199,13 @@
     }
     kategori.addEventListener('change', () => {
         const usulan = kategori.selectedOptions[0]?.dataset.divisi;
-        if (usulan) { divisi.value = usulan; divisi.dispatchEvent(new Event('change')); }
+        if (usulan) { divisi.value = usulan; if (divisi.selectedIndex < 0) divisi.value = ''; divisi.dispatchEvent(new Event('change')); }
     });
     form.addEventListener('change', perbarui);
+    form.addEventListener('submit', () => {
+        perbarui();
+        form.dataset.isi = 'Nama nasabah: {nama}\nJenis: {jenis}\nKategori: {kategori_id}\nTujuan: ' + document.getElementById('pratinjau-unit').textContent;
+    });
     perbarui();
 </script>
 @endpush

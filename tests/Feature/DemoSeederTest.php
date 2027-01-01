@@ -35,6 +35,8 @@ class DemoSeederTest extends TestCase
         $this->assertNotSame('', trim((string) DB::table('perpanjangan')->where('layanan_id', $diperpanjang->id)->value('alasan')), 'Perpanjangan beserta alasan');
         $this->assertTrue(DB::table('mart_fact_perpanjangan')->where('layanan_id', $diperpanjang->id)->exists(), 'Perpanjangan masuk data mart');
 
+        $this->assertSame(0, Layanan::where('bentuk', 'lisan')->has('perpanjangan')->count(), 'Perpanjangan hanya untuk layanan tertulis');
+
         $dialihkan = $skenario('Pengalihan PIC');
         $this->assertTrue(DB::table('riwayat_layanan')->where('layanan_id', $dialihkan->id)->where('jenis', 'penugasan')->whereColumn('pic_lama', '!=', 'pic_baru')->exists(), 'Ada pengalihan PIC');
         $this->assertTrue(DB::table('mart_fact_penugasan')->where('layanan_id', $dialihkan->id)->where('jenis', 'pengalihan')->exists(), 'Pengalihan masuk data mart');
@@ -43,12 +45,14 @@ class DemoSeederTest extends TestCase
         $this->assertSame('mendekati', $penanda('Mendekati Tenggat'));
         $this->assertSame('melewati', $penanda('Melewati Tenggat'));
 
-        foreach (Pengguna::where('peran', 'pic')->where('aktif', true)->get() as $pic) {
+        // pic.cab1 dan pic.kpm1 tidak diberi data dummy: tidak ada kategori yang mengusulkan divisinya.
+        $berdata = ['petugas1', 'pic.klm1', 'pic.klm2', 'pic.pms1'];
+        foreach (Pengguna::whereIn('username', $berdata)->where('peran', 'pic')->get() as $pic) {
             $this->assertTrue(Layanan::where('pic_id', $pic->id)->where('status_kode', '!=', 'SELESAI')->exists(), "{$pic->username} punya tugas aktif");
         }
 
         // Riwayat buatan seeder bukan notifikasi baru: ada isinya, tetapi semuanya sudah dibaca.
-        foreach (Pengguna::whereIn('peran', ['petugas', 'pic'])->get() as $u) {
+        foreach (Pengguna::whereIn('username', $berdata)->get() as $u) {
             $this->assertTrue(RiwayatLayanan::query()->untukPengguna($u)->exists(), "{$u->username} punya riwayat notifikasi");
             $this->assertSame(0, RiwayatLayanan::query()->untukPengguna($u)->belumDibaca($u)->count(), "{$u->username} tanpa notifikasi belum dibaca");
         }

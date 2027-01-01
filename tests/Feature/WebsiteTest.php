@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Layanan;
 use App\Models\Pengguna;
+use App\Support\Audit;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -18,14 +20,14 @@ class WebsiteTest extends TestCase
         return Pengguna::where('username', $username)->firstOrFail();
     }
 
-    private function catat(): Layanan
+    private function catat(array $ubah = []): Layanan
     {
         $pic = $this->akun('pic.klm1');
         $this->actingAs($this->akun('petugas1'))->post('/layanan', [
             'nama' => 'Dummy', 'email' => 'd@contoh.id', 'telepon' => '081234567890',
             'kanal_id' => 1, 'kategori_id' => 1, 'jenis' => 'pengaduan', 'bentuk' => 'lisan',
             'uraian' => 'uji web', 'diterima_pada' => now()->subHour()->format('Y-m-d\TH:i'),
-            'divisi_tujuan_id' => $pic->divisi_id, 'pic_id' => $pic->id,
+            'divisi_tujuan_id' => $pic->divisi_id, 'pic_id' => $pic->id, ...$ubah,
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         return Layanan::latest('id')->firstOrFail();
@@ -45,7 +47,7 @@ class WebsiteTest extends TestCase
 
     public function test_alur_catat_tangani_selesai(): void
     {
-        $layanan = $this->catat();
+        $layanan = $this->catat(['bentuk' => 'tertulis', 'tgl_dokumen_lengkap' => today()->toDateString()]);
         $this->assertNotNull($layanan->tenggat);
 
         $pic = $this->akun('pic.klm1');
@@ -60,14 +62,15 @@ class WebsiteTest extends TestCase
         $this->get('/tugas?tab=selesai')->assertOk()->assertSee($layanan->nomor);
     }
 
+    /** Langsung lewat model, tanpa validasi formulir: aturan di database sendiri harus menolak. */
     public function test_pic_salah_divisi_ditolak_database(): void
     {
-        $this->actingAs($this->akun('petugas1'))->post('/layanan', [
-            'nama' => 'Dummy', 'email' => 'd@contoh.id', 'telepon' => '081234567890',
-            'kanal_id' => 1, 'kategori_id' => 1, 'jenis' => 'pengaduan', 'bentuk' => 'lisan',
-            'uraian' => 'x', 'diterima_pada' => now()->subHour()->format('Y-m-d\TH:i'),
-            'divisi_tujuan_id' => $this->akun('pic.pms1')->divisi_id, 'pic_id' => $this->akun('pic.klm1')->id,
-        ])->assertSessionHasErrors(['db' => 'PIC harus berasal dari divisi tujuan']);
+        $layanan = $this->catat();
+        $salah = ['divisi_tujuan_id' => $this->akun('pic.pms1')->divisi_id];
+        $baru = [...$layanan->only(['konsumen_id', 'kanal_id', 'kategori_id', 'jenis', 'bentuk', 'uraian', 'pic_id', 'dicatat_oleh']), 'diterima_pada' => now(), ...$salah];
+
+        $this->assertThrows(fn () => Audit::run(fn () => Layanan::create($baru)), QueryException::class, 'PIC harus berasal dari divisi tujuan');
+        $this->assertThrows(fn () => Audit::run(fn () => $layanan->update($salah)), QueryException::class, 'PIC harus berasal dari divisi tujuan');
     }
 
     public function test_hak_akses(): void

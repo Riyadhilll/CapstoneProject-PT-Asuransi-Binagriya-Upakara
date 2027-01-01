@@ -2,6 +2,7 @@
 @section('remah', 'Layanan / Daftar Layanan')
 @section('isi')
 @php
+    $bisaEkspor = auth()->user()->peran !== \App\Enums\Peran::Admin;
     $tabs = ['' => ['Semua', $jumlah->sum()]];
     foreach ($statusList as $s) { $tabs[$s->kode] = [$s->nama, $jumlah[$s->kode] ?? 0]; }
 @endphp
@@ -17,7 +18,7 @@
 
 <div class="kartu mt-5 overflow-hidden">
     @include('partials.tabs', ['tabs' => $tabs, 'param' => 'status', 'aktif' => request('status', '')])
-    @include('partials.filter', ['tetap' => ['status'], 'ekspor' => auth()->user()->peran === \App\Enums\Peran::Admin ? null : route('layanan.ekspor', request()->except('page'))])
+    @include('partials.filter', ['tetap' => ['status'], 'ekspor' => $bisaEkspor])
     <div class="relative overflow-x-auto">
         <table class="w-full text-left">
             <thead class="bg-slate-50"><tr>
@@ -58,4 +59,5 @@
     @endif
 </div>
 <x-keterangan-tenggat />
+@includeWhen($bisaEkspor, 'partials.dialog-ekspor')
 @endsection

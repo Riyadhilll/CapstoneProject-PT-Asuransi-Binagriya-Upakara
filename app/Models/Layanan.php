@@ -40,6 +40,12 @@ class Layanan extends Model
     public function riwayat(): HasMany { return $this->hasMany(RiwayatLayanan::class)->orderBy('pada'); }
     public function perpanjangan(): HasMany { return $this->hasMany(Perpanjangan::class); }
 
+    /** POJK 22/2023 Pasal 75 ayat 2: batas berlaku untuk total seluruh perpanjangan satu layanan. */
+    public function sisaPerpanjangan(): int
+    {
+        return max(0, Perpanjangan::BATAS_HK - $this->perpanjangan->sum('tambahan_hk'));
+    }
+
     public function tepatWaktu(): ?bool
     {
         return match (true) {

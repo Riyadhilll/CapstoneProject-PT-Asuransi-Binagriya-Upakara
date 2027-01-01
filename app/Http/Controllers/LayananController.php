@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
@@ -32,7 +33,11 @@ use function Illuminate\Support\defer;
 
 class LayananController extends Controller
 {
-    private const METODE = 'in:email,telepon,whatsapp,tatap_muka';
+    private const DIVISI_AKTIF = 'integer|exists:divisi,id,aktif,1';
+
+    private const PESAN_PIC = ['pic_id.exists' => 'PIC tidak sesuai dengan divisi tujuan.'];
+
+    private const PESAN_METODE = ['metode_penyampaian.not_in' => 'Nasabah tidak memiliki email. Pilih metode penyampaian lain.'];
 
     private const FILTER = [
         'q' => 'nullable|string|max:100', 'status' => 'nullable|in:MENUNGGU,PROSES,SELESAI', 'kategori' => 'nullable|integer',
@@ -60,10 +65,24 @@ class LayananController extends Controller
         ]);
     }
 
-    /** Semua baris Daftar Layanan yang lolos filter dan tab status, tanpa email dan telepon konsumen (UU 27/2022). */
+    /** Baris Daftar Layanan pada rentang tanggal diterima yang lolos filter dan tab status, tanpa email dan telepon konsumen (UU 27/2022). */
     public function ekspor(Request $request)
     {
-        $f = $request->validate(self::FILTER);
+        $f = $request->validate([
+            ...self::FILTER,
+            'dari' => 'required|date_format:Y-m-d|before_or_equal:sampai',
+            'sampai' => 'required|date_format:Y-m-d|before_or_equal:today',
+        ], [
+            'dari.before_or_equal' => 'Tanggal awal tidak boleh setelah tanggal akhir.',
+            'sampai.before_or_equal' => 'Tanggal akhir tidak boleh setelah hari ini.',
+        ]);
+        $layanan = $this->daftar($request->user(), $f)
+            ->when($f['status'] ?? null, fn ($q, $v) => $q->where('layanan.status_kode', $v));
+        if (! $layanan->exists()) {
+            // Bukan back(): tanpa header Referer, back() mengarah ke unduhan sebelumnya.
+            return redirect()->route('layanan.index', Arr::except($f, ['dari', 'sampai']))->with('pesan', 'Tidak ada layanan pada rentang tanggal yang dipilih.');
+        }
+
         $berkas = tempnam(sys_get_temp_dir(), 'ekspor');
         $xlsx = new Writer;
         $xlsx->openToFile($berkas);
@@ -74,9 +93,7 @@ class LayananController extends Controller
             'Divisi Tujuan', 'PIC', 'Status', 'Tenggat', 'Tanggal Selesai', 'Metode Penyampaian Hasil',
         ], (new Style)->setFontBold()));
 
-        $this->daftar($request->user(), $f)
-            ->with(['konsumen', 'kanal', 'kategori', 'status', 'divisiTujuan', 'pic'])
-            ->when($f['status'] ?? null, fn ($q, $v) => $q->where('layanan.status_kode', $v))
+        $layanan->with(['konsumen', 'kanal', 'kategori', 'status', 'divisiTujuan', 'pic'])
             ->orderByDesc('layanan.diterima_pada')->orderByDesc('layanan.id')
             ->lazy(500)
             ->each(fn (Layanan $l) => $xlsx->addRow($baris([
@@ -86,7 +103,7 @@ class LayananController extends Controller
             ])));
         $xlsx->close();
 
-        return response()->download($berkas, 'daftar_layanan_'.now()->format('Ymd_Hi').'.xlsx')->deleteFileAfterSend();
+        return response()->download($berkas, 'daftar_layanan_'.str_replace('-', '', "{$f['dari']}_{$f['sampai']}").'.xlsx')->deleteFileAfterSend();
     }
 
     public function tugas(Request $request)
@@ -138,6 +155,10 @@ class LayananController extends Controller
 
     public function store(Request $request)
     {
+        // Array diperlakukan sebagai kosong, supaya isian lama juga aman ditampilkan ulang di formulir.
+        if (is_array($request->input('diterima_pada'))) {
+            $request->merge(['diterima_pada' => null]);
+        }
         $tglDiterima = preg_match('/^\d{4}-\d{2}-\d{2}/', (string) $request->input('diterima_pada'), $m) ? $m[0] : null;
         // Kolom menampilkan "+62" tetap; terima juga isian dengan 0, 62, +62, spasi, atau tanda hubung.
         if (is_string($telepon = $request->input('telepon'))) {
@@ -145,10 +166,10 @@ class LayananController extends Controller
         }
         $data = $request->validate([
             'nama' => 'required|string|max:150',
-            'email' => 'required|email|max:150',
+            'email' => 'nullable|email|max:150',
             'telepon' => ['required', 'string', 'regex:/^[1-9][0-9]{7,12}$/'],
-            'kanal_id' => 'required|exists:kanal,id',
-            'kategori_id' => 'required|exists:kategori,id',
+            'kanal_id' => 'required|integer|exists:kanal,id',
+            'kategori_id' => 'required|integer|exists:kategori,id',
             'jenis' => 'required|in:pertanyaan,pengaduan',
             'bentuk' => 'required|in:lisan,tertulis',
             'uraian' => 'required|string',
@@ -156,10 +177,10 @@ class LayananController extends Controller
             'tgl_dokumen_lengkap' => ['exclude_unless:bentuk,tertulis', 'nullable', 'date', 'before_or_equal:today', ...($tglDiterima ? ['after_or_equal:'.$tglDiterima] : [])],
             'selesai_saat_diterima' => 'boolean',
             'hasil' => 'exclude_unless:selesai_saat_diterima,1|required|string',
-            'metode_penyampaian' => 'exclude_unless:selesai_saat_diterima,1|required|'.self::METODE,
-            'divisi_tujuan_id' => 'exclude_if:selesai_saat_diterima,1|required|exists:divisi,id',
-            'pic_id' => 'exclude_if:selesai_saat_diterima,1|required|exists:pengguna,id',
-        ]);
+            'metode_penyampaian' => 'exclude_unless:selesai_saat_diterima,1|required|'.$this->metode($request->filled('email')),
+            'divisi_tujuan_id' => 'exclude_if:selesai_saat_diterima,1|required|'.self::DIVISI_AKTIF,
+            'pic_id' => ['exclude_if:selesai_saat_diterima,1', 'required', 'integer', $this->picDivisi($request)],
+        ], [...self::PESAN_PIC, ...self::PESAN_METODE]);
         $data['selesai_saat_diterima'] = $request->boolean('selesai_saat_diterima');
         $data['telepon'] = '+62'.$data['telepon'];
 
@@ -215,8 +236,8 @@ class LayananController extends Controller
             'status_kode' => ['required', 'in:PROSES,SELESAI', Rule::notIn([$layanan->status_kode])],
             'catatan' => 'exclude_if:status_kode,SELESAI|required|string|max:1000',
             'hasil' => 'exclude_unless:status_kode,SELESAI|required|string',
-            'metode_penyampaian' => 'exclude_unless:status_kode,SELESAI|required|'.self::METODE,
-        ], ['status_kode.not_in' => 'Status yang dipilih sama dengan status saat ini.']);
+            'metode_penyampaian' => 'exclude_unless:status_kode,SELESAI|required|'.$this->metode(filled($layanan->konsumen->email)),
+        ], ['status_kode.not_in' => 'Status yang dipilih sama dengan status saat ini.', ...self::PESAN_METODE]);
 
         Audit::run(function () use ($layanan, $v) {
             $layanan->update(Arr::except($v, 'catatan'));
@@ -231,10 +252,10 @@ class LayananController extends Controller
     {
         Gate::authorize('tangani-layanan', $layanan);
         $v = $request->validate([
-            'divisi_tujuan_id' => 'required|exists:divisi,id',
-            'pic_id' => 'required|exists:pengguna,id|not_in:'.$layanan->pic_id,
+            'divisi_tujuan_id' => 'required|'.self::DIVISI_AKTIF,
+            'pic_id' => ['required', 'integer', $this->picDivisi($request), 'not_in:'.$layanan->pic_id],
             'alasan' => 'required|string|max:1000',
-        ], ['pic_id.not_in' => 'Pilih PIC lain.']);
+        ], ['pic_id.not_in' => 'Pilih PIC lain.', ...self::PESAN_PIC]);
 
         Audit::run(function () use ($layanan, $v) {
             $layanan->update(Arr::only($v, ['divisi_tujuan_id', 'pic_id']));
@@ -247,8 +268,14 @@ class LayananController extends Controller
     public function perpanjang(Request $request, Layanan $layanan)
     {
         Gate::authorize('tangani-layanan', $layanan);
+        if ($layanan->bentuk !== 'tertulis') {
+            return back()->withErrors(['db' => 'Perpanjangan hanya berlaku untuk layanan tertulis.']);
+        }
+        $sisa = $layanan->sisaPerpanjangan();
         // Bag terpisah: form Alihkan di halaman yang sama juga punya kolom "alasan".
-        $v = $request->validateWithBag('perpanjangan', ['tambahan_hk' => 'required|integer|min:1|max:'.Perpanjangan::BATAS_HK, 'alasan' => 'required|string|max:1000']);
+        $v = $request->validateWithBag('perpanjangan', ['tambahan_hk' => 'required|integer|min:1|max:'.$sisa, 'alasan' => 'required|string|max:1000'], [
+            'tambahan_hk.max' => 'Total perpanjangan tidak boleh lebih dari '.Perpanjangan::BATAS_HK." hari kerja. Sisa yang dapat diperpanjang: {$sisa} hari kerja.",
+        ]);
 
         $perpanjangan = Audit::run(function () use ($layanan, $v) {
             $perpanjangan = Perpanjangan::create([...$v, 'layanan_id' => $layanan->id, 'oleh' => auth()->id()]);
@@ -305,14 +332,30 @@ class LayananController extends Controller
             ->when($f['sampai'] ?? null, fn ($q, $v) => $q->whereDate('layanan.diterima_pada', '<=', $v));
     }
 
+    /** PIC harus akun PIC aktif dari divisi tujuan yang dikirim bersamanya. */
+    private function picDivisi(Request $request): Exists
+    {
+        return Rule::exists('pengguna', 'id')->where('peran', 'pic')->where('aktif', true)->where('divisi_id', $request->integer('divisi_tujuan_id'));
+    }
+
+    /** Hasil tidak mungkin disampaikan lewat email kepada nasabah yang tidak punya email. */
+    private function metode(bool $punyaEmail): string
+    {
+        return 'in:'.implode(',', array_keys(Layanan::METODE)).($punyaEmail ? '' : '|not_in:email');
+    }
+
     private function referensi(): array
     {
+        $divisi = Divisi::where('aktif', true)->orderBy('nama')->get();
+        $pic = Pengguna::where('peran', 'pic')->where('aktif', true)->orderBy('nama')->get();
+
         return [
             'kanalList' => Kanal::where('aktif', true)->orderBy('id')->get(),
             'kategoriList' => Kategori::where('aktif', true)->orderBy('nama')->get(),
-            'divisiList' => Divisi::where('aktif', true)->orderBy('nama')->get(),
+            'divisiList' => $divisi,
+            'divisiTujuanList' => $divisi->whereIn('id', $pic->pluck('divisi_id')),
             'statusList' => Status::orderBy('urutan')->get(),
-            'picList' => Pengguna::where('peran', 'pic')->where('aktif', true)->orderBy('nama')->get(),
+            'picList' => $pic,
         ];
     }
 }

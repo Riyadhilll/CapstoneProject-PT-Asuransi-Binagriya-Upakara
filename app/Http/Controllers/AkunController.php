@@ -76,7 +76,7 @@ class AkunController extends Controller
             'username' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('pengguna', 'username')->ignore($akun)],
             'email' => ['required', 'email', 'max:150', Rule::unique('pengguna', 'email')->ignore($akun)],
             'peran' => ['required', Rule::enum(Peran::class)],
-            'divisi_id' => 'nullable|required_if:peran,pic|exists:divisi,id',
+            'divisi_id' => 'nullable|required_if:peran,pic|integer|exists:divisi,id',
             'aktif' => 'nullable|boolean',
             'password' => [$akun ? 'nullable' : 'required', 'string', 'min:8'],
         ]);

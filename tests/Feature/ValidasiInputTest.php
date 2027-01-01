@@ -82,7 +82,7 @@ class ValidasiInputTest extends TestCase
 
     public function test_error_perpanjangan_tampil_di_bawah_kolom_dan_isian_tetap(): void
     {
-        $this->kirim([])->assertSessionHasNoErrors();
+        $this->kirim(['bentuk' => 'tertulis', 'tgl_dokumen_lengkap' => today()->toDateString()])->assertSessionHasNoErrors();
         $layanan = Layanan::latest('id')->firstOrFail();
 
         $this->followingRedirects()->actingAs($this->akun('pic.klm1'))->from("/layanan/{$layanan->id}")
