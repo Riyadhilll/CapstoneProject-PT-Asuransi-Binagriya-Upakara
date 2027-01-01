@@ -5,8 +5,8 @@
     $metode = \App\Models\Layanan::METODE;
     $selesai = $layanan->status_kode === 'SELESAI';
     $tambahan = $layanan->perpanjangan->sum('tambahan_hk');
-    $sisaPerpanjangan = max(0, \App\Models\Perpanjangan::BATAS_HK - $tambahan);
-    $bisaPerpanjang = $layanan->tenggat && $sisaPerpanjangan > 0;
+    $sisaPerpanjangan = $layanan->sisaPerpanjangan();
+    $bisaPerpanjang = $layanan->bentuk === 'tertulis' && $layanan->tenggat && $sisaPerpanjangan > 0;
     $total = $layanan->batas_hk + $tambahan;
     $sisa = $tenggat?->sisa_hk;
     $lamaBerjalan = $sisa === null ? null : $total - $sisa;
@@ -14,6 +14,10 @@
     $masuk = $layanan->riwayat->whereIn('jenis', ['dibuat', 'status'])->groupBy('status_baru')->map(fn ($r) => $r->first()->pada);
     $urutan = ['MENUNGGU' => 0, 'PROSES' => 1, 'SELESAI' => 2][$layanan->status_kode];
     $opsi = array_slice(['PROSES' => 'Dalam Proses', 'SELESAI' => 'Selesai'], $urutan === 0 ? 0 : 1, null, true);
+    $konfirmasi = [
+        'PROSES' => ['Ubah status menjadi Dalam Proses?', 'Nasabah akan menerima email pemberitahuan jika emailnya tercatat.', 'Ya, Ubah Status'],
+        'SELESAI' => ['Tandai layanan sebagai selesai?', 'Status tidak dapat diubah lagi setelah selesai. Hasil penanganan akan dikirim ke email nasabah jika emailnya tercatat.', 'Ya, Selesaikan'],
+    ];
     $pilihStatus = old('status_kode', array_key_first($opsi));
 @endphp
 
@@ -65,7 +69,7 @@
             <section class="kartu p-5">
                 <h2 class="judul text-[15px]">Data Konsumen</h2>
                 <dl class="mt-4 space-y-2.5 text-xs">
-                    @foreach (['Nama' => $layanan->konsumen->nama, 'Email' => $layanan->konsumen->email, 'Telepon' => $layanan->konsumen->telepon] as $k => $v)
+                    @foreach (['Nama' => $layanan->konsumen->nama, 'Email' => $layanan->konsumen->email ?? 'Tidak ada', 'Telepon' => $layanan->konsumen->telepon] as $k => $v)
                         <div class="grid grid-cols-[80px_1fr]"><dt class="text-slate-500">{{ $k }}</dt><dd class="font-semibold break-all text-slate-900">{{ $v }}</dd></div>
                     @endforeach
                 </dl>
@@ -89,7 +93,7 @@
                 <h2 id="judul-status" class="text-sm font-semibold text-slate-900">Perbarui Status &amp; Tindak Lanjut</h2>
                 <label for="status_kode" class="label mt-4">Status baru *</label>
                 <select id="status_kode" name="status_kode" class="input">
-                    @foreach ($opsi as $v => $n)<option value="{{ $v }}" @selected($pilihStatus === $v)>{{ $n }}</option>@endforeach
+                    @foreach ($opsi as $v => $n)<option value="{{ $v }}" data-konfirmasi="{{ $konfirmasi[$v][0] }}" data-isi="{{ $konfirmasi[$v][1] }}" data-tombol="{{ $konfirmasi[$v][2] }}" @selected($pilihStatus === $v)>{{ $n }}</option>@endforeach
                 </select>
 
                 <div id="kotak-catatan" class="mt-4">
@@ -114,7 +118,7 @@
                     <fieldset>
                         <legend class="label">Metode penyampaian hasil *</legend>
                         <div class="segmen-grup max-w-lg">
-                            @foreach ($metode as $v => $n)
+                            @foreach (Arr::except($metode, $layanan->konsumen->email ? [] : 'email') as $v => $n)
                                 <label class="segmen"><input type="radio" name="metode_penyampaian" value="{{ $v }}" class="sr-only" @checked(old('metode_penyampaian') === $v)>{{ $n }}</label>
                             @endforeach
                         </div>
@@ -130,7 +134,7 @@
 
             <div class="grid gap-4 md:grid-cols-2">
                 @if ($bisaPerpanjang)
-                <form method="post" action="{{ route('layanan.perpanjang', $layanan) }}" id="perpanjang" class="kartu scroll-mt-6 p-5">
+                <form method="post" action="{{ route('layanan.perpanjang', $layanan) }}" id="perpanjang" data-konfirmasi="Perpanjang tenggat {tambahan_hk} hari kerja?" data-isi="Perpanjangan hanya untuk layanan tertulis dan paling lama {{ \App\Models\Perpanjangan::BATAS_HK }} hari kerja. Nasabah akan menerima email pemberitahuan jika emailnya tercatat." data-tombol="Ya, Perpanjang" class="kartu scroll-mt-6 p-5">
                     @csrf
                     <h2 class="text-sm font-semibold text-slate-900">Catat Perpanjangan</h2>
                     <label for="tambahan_hk" class="label mt-4">Tambahan hari kerja *</label>
@@ -144,12 +148,12 @@
                     <button class="btn-garis mt-4">Simpan Perpanjangan</button>
                 </form>
                 @endif
-                <form method="post" action="{{ route('layanan.alihkan', $layanan) }}" class="kartu p-5">
+                <form method="post" action="{{ route('layanan.alihkan', $layanan) }}" data-konfirmasi="Alihkan layanan ke {pic_id}?" data-isi="Layanan akan berpindah ke {divisi_tujuan_id} dan tidak lagi tampil di Tugas Saya Anda." data-tombol="Ya, Alihkan" class="kartu p-5">
                     @csrf
                     <h2 class="text-sm font-semibold text-slate-900">Alihkan ke PIC Lain</h2>
                     <label for="divisi-alih" class="label mt-4">Divisi *</label>
                     <select id="divisi-alih" name="divisi_tujuan_id" data-pic="pic-alih" required class="input">
-                        @foreach ($divisiList as $d)<option value="{{ $d->id }}" @selected($layanan->divisi_tujuan_id === $d->id)>{{ $d->nama }}</option>@endforeach
+                        @foreach ($divisiTujuanList as $d)<option value="{{ $d->id }}" @selected($layanan->divisi_tujuan_id === $d->id)>{{ $d->nama }}</option>@endforeach
                     </select>
                     <label for="pic-alih" class="label mt-3">PIC *</label>
                     <select id="pic-alih" name="pic_id" required class="input"><option value="">Pilih PIC</option>
@@ -221,15 +225,19 @@
 @push('script')
 <script>
     const st = document.getElementById('status_kode');
+    const formStatus = document.getElementById('form-status');
     const aturStatus = () => {
         const selesai = st.value === 'SELESAI';
+        Object.assign(formStatus.dataset, st.selectedOptions[0].dataset);
+        formStatus.catatan.required = !selesai;
+        [formStatus.hasil, ...formStatus.metode_penyampaian].forEach((k) => { k.required = selesai; });
         document.getElementById('kotak-catatan').hidden = selesai;
         document.getElementById('kotak-selesai').hidden = !selesai;
         document.getElementById('judul-status').textContent = selesai ? 'Catat Penyelesaian Layanan' : 'Perbarui Status & Tindak Lanjut';
         document.getElementById('tombol-status').textContent = selesai ? 'Simpan Penyelesaian' : 'Simpan Pembaruan';
     };
     st.addEventListener('change', aturStatus);
-    document.getElementById('form-status').addEventListener('reset', () => setTimeout(aturStatus));
+    formStatus.addEventListener('reset', () => setTimeout(aturStatus));
     aturStatus();
 </script>
 @endpush

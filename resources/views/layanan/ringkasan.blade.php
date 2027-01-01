@@ -29,7 +29,7 @@
             ],
             'Informasi Nasabah' => [
                 'Nama' => $layanan->konsumen->nama,
-                'Email' => $layanan->konsumen->email,
+                'Email' => $layanan->konsumen->email ?? 'Tidak ada',
                 'Telepon' => $layanan->konsumen->telepon,
             ],
         ] as $judul => $isi)

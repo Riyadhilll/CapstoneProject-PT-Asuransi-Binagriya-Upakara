@@ -23,7 +23,7 @@ class NotifikasiTest extends TestCase
     {
         $this->actingAs($this->akun($petugas))->post('/layanan', [
             'nama' => $namaKonsumen, 'email' => 'nasabah@contoh.id', 'telepon' => '081234567890',
-            'kanal_id' => 1, 'kategori_id' => 1, 'jenis' => 'pengaduan', 'bentuk' => 'lisan',
+            'kanal_id' => 1, 'kategori_id' => 1, 'jenis' => 'pengaduan', 'bentuk' => 'tertulis', 'tgl_dokumen_lengkap' => today()->toDateString(),
             'uraian' => 'Uji notifikasi riwayat', 'diterima_pada' => now()->subHour()->format('Y-m-d\TH:i'),
             'divisi_tujuan_id' => $pic->divisi_id, 'pic_id' => $pic->id,
         ])->assertRedirect()->assertSessionHasNoErrors();

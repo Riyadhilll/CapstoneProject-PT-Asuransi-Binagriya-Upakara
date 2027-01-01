@@ -59,7 +59,7 @@ CREATE TABLE pengguna (
 CREATE TABLE konsumen (
   id       BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   nama     VARCHAR(150) NOT NULL,
-  email    VARCHAR(150) NOT NULL,
+  email    VARCHAR(150) NULL,
   telepon  VARCHAR(20)  NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

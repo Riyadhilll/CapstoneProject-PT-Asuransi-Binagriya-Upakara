@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Konsumen;
 use App\Models\Layanan;
 use App\Models\Pengguna;
+use App\Models\Perpanjangan;
 use App\Support\Audit;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -109,14 +111,18 @@ class FiturLanjutanTest extends TestCase
 
     public function test_total_perpanjangan_maksimal_10_hk(): void
     {
-        $l = $this->catatLewatWeb();
+        $l = $this->catatLewatWeb(['bentuk' => 'tertulis', 'tgl_dokumen_lengkap' => today()->toDateString()]);
+        $galat = fn (int $sisa) => ['tambahan_hk' => "Total perpanjangan tidak boleh lebih dari 10 hari kerja. Sisa yang dapat diperpanjang: {$sisa} hari kerja."];
         $this->actingAs($this->akun('pic.klm1'));
 
-        $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 11, 'alasan' => 'x'])->assertSessionHasErrorsIn('perpanjangan', 'tambahan_hk');
+        $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 11, 'alasan' => 'x'])->assertSessionHasErrorsIn('perpanjangan', $galat(10));
         $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 7, 'alasan' => 'menunggu survei'])->assertSessionHasNoErrors();
-        $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 4, 'alasan' => 'x'])
-            ->assertSessionHasErrors(['db' => 'Total perpanjangan melebihi 10 hari kerja (POJK 22/2023)']);
+        $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 4, 'alasan' => 'x'])->assertSessionHasErrorsIn('perpanjangan', $galat(3));
+        $this->get("/layanan/{$l->id}")->assertSee('max="3"', false)->assertSee('Sisa jatah perpanjangan: 3 hari kerja');
         $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 3, 'alasan' => 'dokumen susulan'])->assertSessionHasNoErrors();
+        $this->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 1, 'alasan' => 'x'])->assertSessionHasErrorsIn('perpanjangan', $galat(0));
+        // Dua kiriman bersamaan bisa sama-sama lolos validasi; database tetap menahan totalnya.
+        $this->assertThrows(fn () => Perpanjangan::create(['layanan_id' => $l->id, 'tambahan_hk' => 1, 'alasan' => 'x', 'oleh' => auth()->id()]), QueryException::class, 'Total perpanjangan melebihi 10 hari kerja');
 
         $this->assertSame(10, (int) $l->perpanjangan()->sum('tambahan_hk'));
         $this->assertSame(2, $l->riwayat()->where('jenis', 'perpanjangan')->count());
@@ -125,7 +131,7 @@ class FiturLanjutanTest extends TestCase
 
     public function test_dashboard_menampilkan_perpanjangan(): void
     {
-        $l = $this->catatLama(now()->subDays(30)->format('Y-m-d H:i:s'));
+        $l = $this->catatLama(now()->subDays(30)->format('Y-m-d H:i:s'), ['bentuk' => 'tertulis', 'tgl_dokumen_lengkap' => today()->subDays(30)->toDateString()]);
         $this->catatLama(now()->subDays(30)->format('Y-m-d H:i:s'));
         $this->actingAs($this->akun('pic.klm1'))
             ->post("/layanan/{$l->id}/perpanjang", ['tambahan_hk' => 2, 'alasan' => 'menunggu survei'])->assertSessionHasNoErrors();

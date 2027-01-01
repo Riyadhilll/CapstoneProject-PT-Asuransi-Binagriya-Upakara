@@ -88,7 +88,7 @@ class NotifikasiEmailTest extends TestCase
 
     public function test_diproses_diperpanjang_dan_selesai_mengirim_email_tanpa_data_internal(): void
     {
-        $layanan = $this->catat();
+        $layanan = $this->catat(['bentuk' => 'tertulis', 'tgl_dokumen_lengkap' => today()->toDateString()]);
         $this->actingAs($this->akun('pic.klm1'));
 
         $this->post("/layanan/{$layanan->id}/status", ['status_kode' => 'PROSES', 'catatan' => 'Catatan internal rahasia'])->assertSessionHasNoErrors();
